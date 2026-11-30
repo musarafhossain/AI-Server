@@ -2,7 +2,7 @@
 #
 # PyPI has no PyTorch for Intel Macs after 2.2.2, but whisperx 3.8 / pyannote-audio 4 need torch 2.8.
 # So setup_env.py first creates .venv as a conda environment (micromamba, mamba or conda) with these from conda-forge:
-#   python=3.12 pytorch=2.8.0 torchaudio=2.8.0 torchvision=0.23.0 torchcodec=0.7.0 pip
+#   python=3.12 pytorch=2.8.0 torchaudio=2.8.0 torchvision=0.23.0 torchcodec=0.8.1 pip
 # and then installs this file with pip. pip sees the conda torch packages as installed and leaves them.
 # CPU only: CTranslate2 has no Apple GPU support and MLX needs Apple Silicon.
 faster-whisper==1.2.1

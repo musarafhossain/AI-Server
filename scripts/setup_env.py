@@ -35,7 +35,7 @@ IS_INTEL_MAC = IS_MACOS and platform.machine() == "x86_64"
 # The platform of the Python running this script (an x64 Python under emulation on an ARM PC builds an x64 engine)
 IS_WINDOWS_ARM = IS_WINDOWS and sysconfig.get_platform() == "win-arm64"
 # Intel Macs: what conda-forge installs into .venv before requirements-macos-x64.txt (PyPI stops at torch 2.2.2 there)
-CONDA_PACKAGES = ["python=3.12", "pytorch=2.8.0", "torchaudio=2.8.0", "torchvision=0.23.0", "torchcodec=0.7.0", "pip"]
+CONDA_PACKAGES = ["python=3.12", "pytorch=2.8.0", "torchaudio=2.8.0", "torchvision=0.23.0", "torchcodec=0.8.1", "pip"]
 
 
 def venv_python():
