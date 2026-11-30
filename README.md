@@ -95,8 +95,21 @@ name would collide with the binary).
   CTranslate2 models instead; with those Whisper runs on the CPU (with a warning).
 * MLX differences: no beam search (`--beam_size` is ignored, greedy decoding), and the detected language has no
   probability. Voice activity detection silences the non-speech before MLX, so times stay those of the whole audio.
-* Intel Macs: no MLX, everything runs on the CPU (`--device cpu`).
+* Intel Macs: no MLX, everything runs on the CPU (`--device cpu`). PyPI has no PyTorch 2.8 for Intel Macs, so
+  `setup_env.py` makes `.venv` a conda-forge environment there (PyTorch 2.8 via micromamba, mamba or conda from PATH,
+  or `--conda <path>`) and then pip-installs `requirements-macos-x64.txt`. Needs one of them, e.g. `brew install micromamba`.
 * Not tested on a real Mac yet: run `python3 scripts/test_build.py --device mps` on an Apple Silicon Mac first.
+
+### Windows ARM64 (Snapdragon)
+
+* CPU only (`--device cpu`): CUDA needs NVIDIA, and CTranslate2/PyTorch have no Qualcomm GPU/NPU backend.
+* Needs a native ARM64 Python 3.12 (an x64 Python under emulation builds an x64 engine).
+* torchaudio 2.8.0 and ctranslate2 4.8.3 have no Windows ARM64 wheels: the "Windows ARM64 wheels" steps of
+  `.github/workflows/build.yml` build them (cached on CI). For a local build, build them the same way and run
+  `python scripts/setup_env.py --wheels <folder with the wheels>` (or set `WHISPERX_WHEELS`).
+* `setup_env.py` then installs `requirements-windows-arm64.txt`, a full lock with `--no-deps` (torch from the PyTorch
+  CPU index; torchvision, torchcodec and the gRPC OpenTelemetry exporter left out: no ARM64 wheels, not needed).
+* CTranslate2 there uses Ruy without OpenMP, so Whisper is slower than on x64 CPUs. Not run on CI yet.
 
 ## Setup
 

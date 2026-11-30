@@ -1,0 +1,202 @@
+# Builds the whisperx program on every platform it supports, tests it, and uploads
+# whisperx-<version>-<platform>.zip. PyInstaller cannot cross-compile, so every platform builds on its own runner.
+#
+# Needs the repository secret HF_TOKEN: the pyannote speaker model is gated on Hugging Face and ships inside the zip.
+#
+# Run it by hand (Actions -> Build engine -> Run workflow, with a version), or push a tag v1.2.3:
+# a tag also attaches the zips to a GitHub Release for that tag.
+
+name: Build engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version in the zip name (for example 1.2.3)"
+        required: true
+        default: "1.0.0"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: ${{ inputs.version || github.ref_name }}
+  # Small models only for the test: they are not part of the program zip
+  TEST_WHISPER: small
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, runner: windows-latest }
+          - { platform: linux-x64, runner: ubuntu-latest }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+          - { platform: macos-arm64, runner: macos-15 }
+          - { platform: macos-x64, runner: macos-15-intel }
+          - { platform: windows-arm64, runner: windows-11-arm }   # CPU only
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Free disk space (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # The CUDA build needs about 15 GB (venv + PyInstaller folder + zip); the runner image ships unused SDKs
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h "$GITHUB_WORKSPACE"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System packages
+        run: |
+          case "$RUNNER_OS" in
+            Linux)   sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libportaudio2 ;;
+            macOS)   brew install ffmpeg ;;
+            Windows) choco install ffmpeg -y --no-progress ;;   # an x64 build on ARM64, runs under emulation
+          esac
+
+      - name: Version
+        run: echo "VERSION=${VERSION#v}" >> "$GITHUB_ENV"   # tag v1.2.3 -> 1.2.3
+
+      - name: Micromamba (Intel Mac)
+        # PyPI has no PyTorch 2.8 for Intel Macs: setup_env.py makes .venv a conda-forge environment with it
+        if: matrix.platform == 'macos-x64'
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          init-shell: none
+          cache-downloads: true
+
+      # ---- Windows ARM64: torchaudio 2.8.0 and ctranslate2 4.8.3 have no Windows ARM64 wheels, so they are built
+      # here (cached). The versions must match requirements-windows-arm64.txt.
+      - name: Windows ARM64 wheels (cache)
+        if: matrix.platform == 'windows-arm64'
+        id: arm64-wheels
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/arm64-wheels
+          key: arm64-wheels-torch2.8.0-torchaudio2.8.0-ctranslate2-4.8.3-py3.12-v1
+
+      - name: Windows ARM64 compiler (MSVC arm64)
+        if: matrix.platform == 'windows-arm64' && steps.arm64-wheels.outputs.cache-hit != 'true'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: arm64
+
+      - name: Windows ARM64 wheels (build)
+        if: matrix.platform == 'windows-arm64' && steps.arm64-wheels.outputs.cache-hit != 'true'
+        env:
+          TORCH_VERSION: "2.8.0"
+          TORCHAUDIO_VERSION: "2.8.0"
+          CTRANSLATE2_VERSION: "4.8.3"
+        run: |
+          set -euo pipefail
+          wheels=$(cygpath -m "$RUNNER_TEMP/arm64-wheels")
+          src=$(cygpath -m "$RUNNER_TEMP/arm64-src")
+          mkdir -p "$wheels" "$src"
+          # Build tools + the torch torchaudio compiles against, in the runner's Python (not .venv)
+          python -m pip install --upgrade pip
+          python -m pip install "torch==$TORCH_VERSION" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install cmake ninja wheel setuptools pybind11
+
+          # torchaudio: no FFmpeg/SoX/CUDA (whisperx and pyannote load audio themselves); BUILD_VERSION gives a plain
+          # 2.8.0 instead of 2.8.0a0+git...
+          git clone --depth 1 --branch "v$TORCHAUDIO_VERSION" --recursive --shallow-submodules \
+            https://github.com/pytorch/audio "$src/audio"
+          (cd "$src/audio" && USE_FFMPEG=0 USE_CUDA=0 BUILD_SOX=0 BUILD_VERSION="$TORCHAUDIO_VERSION" \
+            python -m pip wheel . --no-build-isolation --no-deps -w "$wheels")
+
+          # ctranslate2: the C++ library with Ruy for the matrix maths (no MKL/oneDNN on ARM64) and no OpenMP (so no
+          # vcomp140.dll to ship), then the Python package with ctranslate2.dll inside, as upstream does for Windows
+          git clone --depth 1 --branch "v$CTRANSLATE2_VERSION" --recursive --shallow-submodules \
+            https://github.com/OpenNMT/CTranslate2 "$src/ct2"
+          root="$src/ct2-install"
+          cmake -S "$src/ct2" -B "$src/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$root" \
+            -DWITH_MKL=OFF -DWITH_RUY=ON -DOPENMP_RUNTIME=NONE -DENABLE_CPU_DISPATCH=OFF -DBUILD_CLI=OFF
+          cmake --build "$src/ct2-build" --config Release
+          cmake --install "$src/ct2-build"
+          cp "$root/bin/ctranslate2.dll" "$src/ct2/python/ctranslate2/"
+          (cd "$src/ct2/python" && CTRANSLATE2_ROOT="$root" \
+            python -m pip wheel . --no-build-isolation --no-deps -w "$wheels")
+
+          ls -l "$wheels"
+          ls "$wheels" | grep -q '^torchaudio-.*win_arm64\.whl$'
+          ls "$wheels" | grep -q '^ctranslate2-.*win_arm64\.whl$'
+
+      - name: Python environment
+        env:
+          WHISPERX_WHEELS: ${{ runner.temp }}/arm64-wheels   # only read on Windows ARM64
+        run: |
+          python scripts/setup_env.py --python "$(command -v python)"
+          if [ "$RUNNER_OS" = Windows ]; then py=.venv/Scripts/python.exe; else py=.venv/bin/python; fi
+          echo "PYTHON=$GITHUB_WORKSPACE/$py" >> "$GITHUB_ENV"
+
+      - name: Models into the cache (pyannote + test models)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::error::Repository secret HF_TOKEN is not set"; exit 1; fi
+          # build.py reads models offline from the cache, so fetch them first; the copies in --out are not needed
+          "$PYTHON" scripts/prepare_models.py --out "$RUNNER_TEMP/models" --whisper "$TEST_WHISPER" --align en nl --download
+          rm -rf "$RUNNER_TEMP/models"
+
+      - name: Build
+        run: |
+          "$PYTHON" scripts/build.py --zip --version "$VERSION" --platform "${{ matrix.platform }}" \
+            --models --whisper "$TEST_WHISPER" --align en nl
+
+      - name: Test
+        run: |
+          "$PYTHON" scripts/test_build.py --device cpu --model "whisper-$TEST_WHISPER"
+
+      - name: Upload zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: whisperx-${{ env.VERSION }}-${{ matrix.platform }}
+          path: dist/zips/whisperx-${{ env.VERSION }}-${{ matrix.platform }}.zip
+          compression-level: 0   # already a zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: zips
+          merge-multiple: true
+
+      - name: Keep zips under the 2 GB release limit
+        run: |
+          # GitHub Release assets max out at 2 GiB: the CUDA zips (Windows/Linux x64) stay as workflow artifacts only
+          mkdir -p release
+          for f in zips/*.zip; do
+            if [ "$(stat -c %s "$f")" -lt 2147483648 ]; then mv "$f" release/
+            else echo "::warning::$(basename "$f") is over 2 GB: download it from the workflow artifacts"; fi
+          done
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.zip
+          fail_on_unmatched_files: false

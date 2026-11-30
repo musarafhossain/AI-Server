@@ -18,7 +18,7 @@ Usage (WhisperX environment):
   python scripts/prepare_models.py --out models --whisper large-v3 large-v3-turbo --align en nl
   python scripts/prepare_models.py --out models --whisper small medium --align en nl --zip zips
   python scripts/prepare_models.py ... --download       # fetch what is not cached yet (pyannote needs HF_TOKEN, it is gated)
-  python scripts/prepare_models.py ... --mlx            # MLX Whisper models (default on macOS); --no_mlx: CTranslate2
+  python scripts/prepare_models.py ... --mlx            # MLX Whisper models (default on Apple Silicon); --no_mlx: CTranslate2
 
 Check the licence of every model before redistributing it (pyannote community-1 is a gated model).
 """
@@ -26,6 +26,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import shutil
 import sys
 import zipfile
@@ -93,8 +94,8 @@ def main():
     parser.add_argument("--download", action="store_true", help="download models that are not cached yet")
     parser.add_argument("--zip", default=None, help="also write one <name>.zip per model into this folder")
     mlx = parser.add_mutually_exclusive_group()
-    mlx.add_argument("--mlx", dest="mlx", action="store_true", default=sys.platform == "darwin",
-                     help="MLX Whisper models for the Apple GPU (mlx-whisper; default on macOS)")
+    mlx.add_argument("--mlx", dest="mlx", action="store_true", default=sys.platform == "darwin" and platform.machine() == "arm64",
+                     help="MLX Whisper models for the Apple GPU (mlx-whisper; default on Apple Silicon Macs)")
     mlx.add_argument("--no_mlx", dest="mlx", action="store_false", help="CTranslate2 Whisper models (default elsewhere)")
     args = parser.parse_args()
     if not args.download:

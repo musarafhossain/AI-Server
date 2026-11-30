@@ -59,12 +59,23 @@ def find_python(arg):
     return sys.executable
 
 
-def default_platform():
-    if IS_WINDOWS:
-        return "windows-x64"
-    if sys.platform == "darwin":
-        return f"macos-{platform.machine()}"
-    return "linux-x64"
+ARCH_NAMES = {"amd64": "x64", "x86_64": "x64", "x64": "x64", "arm64": "arm64", "aarch64": "arm64",
+              "win32": "x86", "x86": "x86", "i386": "x86", "i686": "x86", "armv7l": "armv7"}
+
+
+def default_platform(py):
+    """`<os>-<cpu>` of the Python that builds (the program gets its CPU type), e.g. windows-x64, macos-arm64."""
+    query = "import platform, sysconfig; print(sysconfig.get_platform()); print(platform.machine())"
+    try:
+        tag, machine = subprocess.check_output([py, "-c", query], text=True).split()[:2]
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        tag, machine = "", platform.machine()
+    # Windows: the interpreter's own build (win-amd64 / win-arm64 / win32), also right under emulation.
+    # macOS/Linux: the running CPU (a universal2 Python reports universal2 as its build).
+    raw = tag.split("-")[-1] if IS_WINDOWS and tag.startswith("win") else machine
+    arch = ARCH_NAMES.get(raw.lower(), raw.lower() or "unknown")
+    system = "windows" if IS_WINDOWS else "macos" if sys.platform == "darwin" else "linux"
+    return f"{system}-{arch}"
 
 
 def split_list(values):
@@ -104,12 +115,14 @@ def main():
     p.add_argument("--align", nargs="+", default=["en", "nl"], help="alignment languages for --models (default en nl)")
     p.add_argument("--zip", action="store_true", help="also write the zips to dist/zips")
     p.add_argument("--version", default="1.0.0", help="version in the zip name (default 1.0.0)")
-    p.add_argument("--platform", default=default_platform(), help=f"platform in the zip name (default {default_platform()})")
+    p.add_argument("--platform", default="",
+                   help="platform in the zip name (default: from the build Python, e.g. windows-x64, macos-arm64)")
     p.add_argument("--no-pyannote", action="store_true", help="do not put the speaker model next to the program")
     a = p.parse_args()
     whisper, align = split_list(a.whisper), split_list(a.align)
 
     py = find_python(a.python)
+    platform_name = a.platform or default_platform(py)
     os.chdir(ROOT)
     if subprocess.call([py, "-c", "import PyInstaller"], stderr=subprocess.DEVNULL) != 0:
         print(f"Installing PyInstaller into {py} ...")
@@ -152,7 +165,7 @@ def main():
     if a.zip:
         zips = DIST / "zips"
         zips.mkdir(parents=True, exist_ok=True)
-        zip_path = zips / f"whisperx-{a.version}-{a.platform}.zip"
+        zip_path = zips / f"whisperx-{a.version}-{platform_name}.zip"
         print(f"Zipping {FOLDER.name} -> {zip_path}", flush=True)
         zip_path.unlink(missing_ok=True)
         zip_folder(FOLDER, zip_path)
