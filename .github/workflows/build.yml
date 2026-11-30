@@ -3,8 +3,8 @@
 #
 # Needs the repository secret HF_TOKEN: the pyannote speaker model is gated on Hugging Face and ships inside the zip.
 #
-# Run it by hand (Actions -> Build engine -> Run workflow, with a version), or push a tag v1.2.3:
-# a tag also attaches the zips to a GitHub Release for that tag.
+# Run it by hand (Actions -> Build engine -> Run workflow, with a version and optionally only some platforms), or push
+# a tag v1.2.3: a tag builds every platform and also attaches the zips to a GitHub Release for that tag.
 
 name: Build engine
 
@@ -15,6 +15,10 @@ on:
         description: "Version in the zip name (for example 1.2.3)"
         required: true
         default: "1.0.0"
+      platforms:
+        description: "Only these platforms, comma separated (for example macos-x64,windows-arm64); empty = all"
+        required: false
+        default: ""
   push:
     tags: ["v*"]
 
@@ -31,20 +35,41 @@ env:
   TEST_WHISPER: small
 
 jobs:
+  plan:
+    name: Platforms
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          all='[
+            {"platform": "windows-x64", "runner": "windows-latest"},
+            {"platform": "linux-x64", "runner": "ubuntu-latest"},
+            {"platform": "linux-arm64", "runner": "ubuntu-24.04-arm"},
+            {"platform": "macos-arm64", "runner": "macos-15"},
+            {"platform": "macos-x64", "runner": "macos-15-intel"},
+            {"platform": "windows-arm64", "runner": "windows-11-arm"}
+          ]'
+          # windows-arm64 is CPU only. Empty input (or a tag push) = every platform
+          wanted=$(jq -cn --arg p "$PLATFORMS" '$p | split(",") | map(gsub("[[:space:]]"; "")) | map(select(. != ""))')
+          matrix=$(jq -c --argjson w "$wanted" 'if ($w | length) == 0 then . else map(select(.platform | IN($w[]))) end' <<<"$all")
+          unknown=$(jq -cn --argjson w "$wanted" --argjson all "$all" '$w - ($all | map(.platform))')
+          if [ "$unknown" != "[]" ]; then echo "::error::Unknown platforms: $unknown"; exit 1; fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Platforms: $matrix"
+
   build:
     name: ${{ matrix.platform }}
+    needs: plan
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { platform: windows-x64, runner: windows-latest }
-          - { platform: linux-x64, runner: ubuntu-latest }
-          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
-          - { platform: macos-arm64, runner: macos-15 }
-          - { platform: macos-x64, runner: macos-15-intel }
-          - { platform: windows-arm64, runner: windows-11-arm }   # CPU only
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -127,8 +152,9 @@ jobs:
           git clone --depth 1 --branch "v$CTRANSLATE2_VERSION" --recursive --shallow-submodules \
             https://github.com/OpenNMT/CTranslate2 "$src/ct2"
           root="$src/ct2-install"
+          # CMake 4 (from pip) refuses the cmake_minimum_required(<3.5) of the bundled cpuinfo/clog without this
           cmake -S "$src/ct2" -B "$src/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$root" \
-            -DWITH_MKL=OFF -DWITH_RUY=ON -DOPENMP_RUNTIME=NONE -DENABLE_CPU_DISPATCH=OFF -DBUILD_CLI=OFF
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DWITH_MKL=OFF -DWITH_RUY=ON -DOPENMP_RUNTIME=NONE -DENABLE_CPU_DISPATCH=OFF -DBUILD_CLI=OFF
           cmake --build "$src/ct2-build" --config Release
           cmake --install "$src/ct2-build"
           cp "$root/bin/ctranslate2.dll" "$src/ct2/python/ctranslate2/"
