@@ -3,10 +3,10 @@
   <assemblyIdentity
     version="1.0.0.0"
     processorArchitecture="*"
-    name="Ilvi.Diarize"
+    name="Ilvi.WhisperX"
     type="win32"
   />
-  <description>Ilvi - Offline Speaker Diarization Engine (https://ilvi.ai/)</description>
+  <description>Ilvi - Offline Transcription and Speaker Diarization Engine (https://ilvi.ai/)</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

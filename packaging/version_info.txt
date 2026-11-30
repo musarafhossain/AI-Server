@@ -17,15 +17,15 @@ VSVersionInfo(
       StringTable(
         '040904B0',
         [StringStruct('CompanyName', 'Ilvi'),
-        StringStruct('FileDescription', 'Ilvi - Offline Speaker Diarization Engine (https://ilvi.ai/)'),
+        StringStruct('FileDescription', 'Ilvi - Offline Transcription and Speaker Diarization Engine (https://ilvi.ai/)'),
         StringStruct('FileVersion', '1.0.0.0'),
-        StringStruct('InternalName', 'diarize'),
+        StringStruct('InternalName', 'whisperx'),
         StringStruct('LegalCopyright', 'Copyright (C) 2026 Ilvi · https://ilvi.ai/'),
-        StringStruct('OriginalFilename', 'diarize.exe'),
+        StringStruct('OriginalFilename', 'whisperx.exe'),
         StringStruct('ProductName', 'Ilvi - Intelligent Local Voice Interface'),
         StringStruct('ProductVersion', '1.0.0.0'),
         StringStruct('Comments', 'https://ilvi.ai/ - The AI workspace for confidential conversations')])
-      ]), 
+      ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
 )
