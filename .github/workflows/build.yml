@@ -3,7 +3,7 @@
 #
 # Needs the repository secret HF_TOKEN: the pyannote speaker model is gated on Hugging Face and ships inside the zip.
 #
-# Run it by hand (Actions -> Build engine -> Run workflow, with a version and optionally only some platforms), or push
+# Run it by hand (Actions -> Build engine -> Run workflow, with a version and a platform from the list or all), or push
 # a tag v1.2.3: a tag builds every platform and also attaches the zips to a GitHub Release for that tag.
 
 name: Build engine
@@ -16,9 +16,18 @@ on:
         required: true
         default: "1.0.0"
       platforms:
-        description: "Only these platforms, comma separated (for example macos-x64,windows-arm64); empty = all"
-        required: false
-        default: ""
+        description: "Platform to build (all = every platform)"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - windows-x64
+          - linux-x64
+          - linux-arm64
+          - macos-arm64
+          - macos-x64
+          - windows-arm64
   push:
     tags: ["v*"]
 
@@ -55,8 +64,8 @@ jobs:
             {"platform": "macos-x64", "runner": "macos-15-intel"},
             {"platform": "windows-arm64", "runner": "windows-11-arm"}
           ]'
-          # windows-arm64 is CPU only. Empty input (or a tag push) = every platform
-          wanted=$(jq -cn --arg p "$PLATFORMS" '$p | split(",") | map(gsub("[[:space:]]"; "")) | map(select(. != ""))')
+          # windows-arm64 is CPU only. "all" or no input (a tag push) = every platform
+          wanted=$(jq -cn --arg p "$PLATFORMS" '$p | split(",") | map(gsub("[[:space:]]"; "")) | map(select(. != "" and . != "all"))')
           matrix=$(jq -c --argjson w "$wanted" 'if ($w | length) == 0 then . else map(select(.platform | IN($w[]))) end' <<<"$all")
           unknown=$(jq -cn --argjson w "$wanted" --argjson all "$all" '$w - ($all | map(.platform))')
           if [ "$unknown" != "[]" ]; then echo "::error::Unknown platforms: $unknown"; exit 1; fi
