@@ -80,6 +80,10 @@ if IS_MACOS:
             print(f'WARNING: {pkg} not installed: the macOS build runs Whisper on the CPU only')
             continue
         pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
+        # libmlx looks for mlx.metallib in its own folder. PyInstaller puts the libmlx.dylib that mlx/core*.so
+        # actually loads at the top of _internal (its @rpath), not in mlx/lib, so the metallib goes there too;
+        # otherwise Metal init fails and 'import mlx.core' dies with a trace trap.
+        pkg_datas = [(src, '.' if os.path.basename(src) == 'mlx.metallib' else dest) for src, dest in pkg_datas]
         datas += pkg_datas
         binaries += pkg_binaries
         hiddenimports += pkg_hidden
