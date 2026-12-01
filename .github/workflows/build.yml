@@ -190,16 +190,23 @@ jobs:
         run: |
           if [ -z "$HF_TOKEN" ]; then echo "::error::Repository secret HF_TOKEN is not set"; exit 1; fi
           # build.py reads models offline from the cache, so fetch them first; the copies in --out are not needed
-          "$PYTHON" scripts/prepare_models.py --out "$RUNNER_TEMP/models" --whisper "$TEST_WHISPER" --align en nl --download
+          # CTranslate2 Whisper even on Apple Silicon: GitHub's macOS VMs have no Metal GPU, so MLX cannot run here
+          "$PYTHON" scripts/prepare_models.py --out "$RUNNER_TEMP/models" --whisper "$TEST_WHISPER" --align en nl --download --no_mlx
           rm -rf "$RUNNER_TEMP/models"
 
       - name: Build
         run: |
           "$PYTHON" scripts/build.py --zip --version "$VERSION" --platform "${{ matrix.platform }}" \
-            --models --whisper "$TEST_WHISPER" --align en nl
+            --models --whisper "$TEST_WHISPER" --align en nl --no-mlx
 
       - name: Test
         run: |
+          if [ "${{ matrix.platform }}" = macos-arm64 ]; then
+            # mlx.metallib must sit next to the libmlx.dylib that mlx.core loads (_internal), or Metal init crashes
+            test -f dist/whisperx-bin/_internal/mlx.metallib || { echo "::error::mlx.metallib missing in _internal"; exit 1; }
+            # no Metal GPU on GitHub's VMs: the MLX probe is informational only
+            dist/whisperx-bin/whisperx --probe-mlx || echo "::warning::MLX probe failed (expected without a Metal GPU)"
+          fi
           "$PYTHON" scripts/test_build.py --device cpu --model "whisper-$TEST_WHISPER"
 
       - name: Upload zip

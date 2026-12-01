@@ -118,6 +118,8 @@ def main():
     p.add_argument("--platform", default="",
                    help="platform in the zip name (default: from the build Python, e.g. windows-x64, macos-arm64)")
     p.add_argument("--no-pyannote", action="store_true", help="do not put the speaker model next to the program")
+    p.add_argument("--no-mlx", action="store_true",
+                   help="CTranslate2 Whisper models for --models even on Apple Silicon (CI: its VMs have no Metal GPU)")
     a = p.parse_args()
     whisper, align = split_list(a.whisper), split_list(a.align)
 
@@ -173,6 +175,8 @@ def main():
         cmd = [py, PREPARE, "--out", DIST / "models", "--whisper", *whisper, "--align", *align]
         if not a.no_pyannote:
             cmd.append("--no_pyannote")
+        if a.no_mlx:
+            cmd.append("--no_mlx")
         if a.zip:
             cmd += ["--zip", DIST / "zips"]
         run(cmd, "prepare_models.py failed")
