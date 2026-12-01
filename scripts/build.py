@@ -128,6 +128,21 @@ def main():
         print(f"Installing PyInstaller into {py} ...")
         run([py, "-m", "pip", "install", "pyinstaller"], "pip install pyinstaller failed")
 
+    heading("Downloading nltk punkt_tab (sentence splitter for the word alignment)")
+    nltk_data = WORK / "nltk_data"
+    if not (nltk_data / "tokenizers" / "punkt_tab").is_dir():
+        nltk_data.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ)
+        # python.org Pythons on macOS have no CA certificates: use certifi's (installed with requests) when present
+        ca = subprocess.run([py, "-c", "import certifi; print(certifi.where())"],
+                            capture_output=True, text=True).stdout.strip()
+        if ca:
+            env.setdefault("SSL_CERT_FILE", ca)
+        script = "import sys, nltk; sys.exit(0 if nltk.download('punkt_tab', download_dir=sys.argv[1]) else 1)"
+        if subprocess.call([py, "-c", script, str(nltk_data)], env=env) != 0:
+            sys.exit("ERROR: could not download nltk punkt_tab")
+    os.environ["WHISPERX_NLTK_DATA"] = str(nltk_data)   # read by the spec
+
     heading(f"Building {EXE.name} with {py}")
     started = time.time()
     run([py, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", DIST, "--workpath", WORK, SPEC],

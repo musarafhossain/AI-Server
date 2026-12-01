@@ -39,6 +39,7 @@ import argparse
 import gc
 import importlib.util
 import json
+import multiprocessing
 import os
 import queue
 import sys
@@ -139,15 +140,74 @@ def is_whisper_model(folder):
     return ((folder / "model.bin").is_file() and (folder / "config.json").is_file()) or is_mlx_model(folder)
 
 
+PROBE_MLX = "--probe-mlx"  # hidden option: load mlx + mlx-whisper and run one tiny operation, then exit
+_mlx_status = None  # cached (ok, detail) of the probe
+
+
+def probe_mlx():
+    """Run by `whisperx --probe-mlx` (in a child process). Each step is printed first, so the last line on stderr
+    shows where a crash happened; faulthandler also prints the Python stack on a fatal signal (SIGTRAP included)."""
+    import faulthandler
+    import signal
+
+    faulthandler.enable()
+    if hasattr(signal, "SIGTRAP"):
+        faulthandler.register(signal.SIGTRAP, all_threads=True, chain=True)
+
+    def step(text):
+        print(f"probe-mlx: {text}", file=sys.stderr, flush=True)
+
+    step(f"python {sys.version.split()[0]}, frozen={getattr(sys, 'frozen', False)}, root={_package_root()}")
+    step("import mlx.core")
+    import mlx.core as mx
+
+    step(f"mlx {getattr(mx, '__version__', '?')} loaded from {Path(mx.__file__).parent}")
+    step(f"metal available: {mx.metal.is_available()}")
+    step("run a tiny operation on the default device")
+    mx.eval(mx.array([1.0, 2.0]) + 1)
+    step(f"default device: {mx.default_device()}")
+    step("import mlx_whisper")
+    import mlx_whisper  # noqa: F401
+
+    step("OK")
+    print("OK", flush=True)
+    return EXIT_OK
+
+
 def mlx_available():
-    """mlx-whisper can run here: macOS on Apple Silicon with the mlx-whisper package."""
+    """(ok, detail): mlx-whisper can run here (macOS on Apple Silicon with mlx-whisper). Checked in a child process:
+    a broken mlx can kill the process that imports it (SIGTRAP), and that cannot be caught here."""
+    global _mlx_status
+    if _mlx_status is not None:
+        return _mlx_status
     if not IS_MACOS:
-        return False
+        _mlx_status = (False, "not macOS")
+        return _mlx_status
+    if importlib.util.find_spec("mlx_whisper") is None:
+        _mlx_status = (False, "the mlx-whisper package is not installed")
+        return _mlx_status
+    import signal
+    import subprocess
+
+    cmd = [sys.executable, PROBE_MLX] if getattr(sys, "frozen", False) else [sys.executable, __file__, PROBE_MLX]
     try:
-        import mlx_whisper  # noqa: F401
-        return True
-    except Exception:
-        return False
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        _mlx_status = (False, "loading mlx took over 120 s")
+        return _mlx_status
+    if r.returncode == 0 and r.stdout.strip().endswith("OK"):
+        _mlx_status = (True, "")
+    else:
+        if r.returncode < 0:
+            try:
+                why = f"crashed with {signal.Signals(-r.returncode).name}"
+            except ValueError:
+                why = f"crashed with signal {-r.returncode}"
+        else:
+            why = f"failed with exit code {r.returncode}"
+        tail = "\n".join((r.stderr or "").strip().splitlines()[-25:])
+        _mlx_status = (False, f"loading mlx {why}" + (f":\n{tail}" if tail else ""))
+    return _mlx_status
 
 
 def whisper_models(model_dir):
@@ -242,9 +302,14 @@ class MlxWhisper:
 def load_whisper(path, device, compute_type):
     """MLX model folder -> mlx-whisper (Apple GPU), else faster-whisper (CTranslate2 has no Apple GPU: CPU there)."""
     if is_mlx_model(path):
-        if not mlx_available():
-            fail(EXIT_MISSING_MODEL, f"{Path(path).name} is an MLX model, which runs only on macOS with Apple Silicon "
-                                     "(mlx-whisper); use a CTranslate2 model here")
+        ok, detail = mlx_available()
+        if not ok:
+            if not IS_MACOS:
+                fail(EXIT_MISSING_MODEL, f"{Path(path).name} is an MLX model, which runs only on macOS with Apple "
+                                         "Silicon (mlx-whisper); use a CTranslate2 model here")
+            fail(EXIT_RUNTIME, f"{Path(path).name} is an MLX model, but mlx cannot run here ({detail})\n"
+                               "Use a CTranslate2 model instead (scripts/prepare_models.py --no_mlx), "
+                               f"or send the output of: {Path(sys.executable).name} {PROBE_MLX}")
         return MlxWhisper(path, device)
     from faster_whisper import WhisperModel
 
@@ -706,6 +771,8 @@ def main():
     # Piped stdout/stderr use the ANSI code page on Windows (cp1252), which cannot encode every transcribed character
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
+    if PROBE_MLX in sys.argv[1:]:
+        return probe_mlx()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", nargs="?", help="input audio (wav, mp3, m4a, ...); not with --stream / --mic")
     parser.add_argument("--audio_path", dest="audio_opt", help="same as the positional audio argument")
@@ -761,7 +828,9 @@ def main():
         if device == "cuda":
             fail(EXIT_ARGS, "CUDA is not available on macOS: use --device mps (Apple GPU) or cpu")
         if device == "auto":
-            device = "mps" if mlx_available() else "cpu"
+            # Not mlx_available(): importing mlx can kill the process (SIGTRAP, no exception to catch). mlx is only
+            # imported for an MLX model folder; PyTorch falls back to the CPU itself where MPS is missing (Intel).
+            device = "mps"
     else:
         if device == "mps":
             fail(EXIT_ARGS, "--device mps is only for macOS (Apple GPU): use cuda or cpu")
@@ -800,4 +869,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Frozen build: a multiprocessing child (spawn, e.g. from torch/pyannote) re-runs this program; without this it
+    # runs main() without arguments and prints the argparse usage after "Done"
+    multiprocessing.freeze_support()
     sys.exit(main())

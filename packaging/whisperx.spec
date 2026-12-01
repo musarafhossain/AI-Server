@@ -28,6 +28,15 @@ for pkg in ('faster_whisper',  # assets/silero_vad_v6.onnx (voice activity detec
 # PortAudio library for --mic: in the sounddevice wheel on Windows/macOS; Linux uses the system's libportaudio2
 if importlib.util.find_spec('_sounddevice_data') is not None:
     datas += collect_data_files('_sounddevice_data')
+# nltk punkt_tab (sentence splitter for the word alignment): build.py downloads it and passes the folder in
+# WHISPERX_NLTK_DATA. It lands in _internal/nltk_data, where nltk looks in the frozen program, so it is never
+# downloaded at run time (that fails offline and on Macs without certificates)
+NLTK_DATA = Path(os.environ.get('WHISPERX_NLTK_DATA') or ROOT / 'build' / 'nltk_data')
+PUNKT = NLTK_DATA / 'tokenizers' / 'punkt_tab'
+if PUNKT.is_dir():
+    datas += [(str(PUNKT), 'nltk_data/tokenizers/punkt_tab')]
+else:
+    print(f'WARNING: no nltk punkt_tab in {NLTK_DATA}: word alignment will try to download it at run time')
 # transformers finds its model classes by reading the .py files on disk (define_import_structure), which PyInstaller
 # does not leave there: without them the word alignment fails ("Could not import module 'Wav2Vec2ForCTC'")
 for pkg in ('transformers.models.wav2vec2', 'transformers.models.auto'):
