@@ -278,14 +278,18 @@ class MlxWhisper:
         import numpy as np
 
         audio = np.asarray(audio, dtype=np.float32)
+        # With VAD the speech is joined (as faster-whisper does) and the times are moved back afterwards. Silencing
+        # the non-speech instead lost most of a meeting on macOS: a 30 s window that starts with a long silence is
+        # judged "no speech" by Whisper and skipped whole, with the speech later in it
+        time_map = None
         if vad_filter:
-            from faster_whisper.vad import VadOptions, get_speech_timestamps
+            from faster_whisper.vad import SpeechTimestampsMap, VadOptions, get_speech_timestamps
 
-            keep = np.zeros(len(audio), dtype=bool)
-            pad = int(VAD_PAD_SEC * SR)
-            for r in get_speech_timestamps(audio, VadOptions()):
-                keep[max(0, r["start"] - pad):r["end"] + pad] = True
-            audio = np.where(keep, audio, 0.0).astype(np.float32)
+            chunks = get_speech_timestamps(audio, VadOptions())
+            if not chunks:
+                return [], SimpleNamespace(language=language, language_probability=None)
+            audio = np.concatenate([audio[c["start"]:c["end"]] for c in chunks]).astype(np.float32)
+            time_map = SpeechTimestampsMap(chunks, SR)
         options = {} if temperature is None else {"temperature": temperature}
         # verbose=None: no text and no progress bar (stdout carries only PROGRESS lines / JSON)
         result = mlx_whisper.transcribe(audio, path_or_hf_repo=self.path, language=language, verbose=None,
@@ -296,6 +300,17 @@ class MlxWhisper:
             avg_logprob=s.get("avg_logprob", 0.0),
             words=[SimpleNamespace(word=w["word"], start=w["start"], end=w["end"], probability=w.get("probability", 1.0))
                    for w in s.get("words", [])]) for s in result["segments"]]
+        if time_map is not None:
+            for s in segments:
+                for w in s.words:
+                    index = time_map.get_chunk_index(w.start)  # a word stays inside one speech region
+                    w.start = time_map.get_original_time(w.start, index)
+                    w.end = time_map.get_original_time(w.end, index, is_end=True)
+                if s.words:
+                    s.start, s.end = s.words[0].start, s.words[-1].end
+                else:
+                    s.start = time_map.get_original_time(s.start)
+                    s.end = time_map.get_original_time(s.end, is_end=True)
         return segments, SimpleNamespace(language=result.get("language") or language, language_probability=None)
 
 
