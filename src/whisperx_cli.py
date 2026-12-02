@@ -446,6 +446,35 @@ def cut_windows(segments, windows):
     return kept, [tuple(w) for w in windows]
 
 
+UNCOVERED_MIN_SEC = 10.0  # long gaps left empty by VAD with non-silent audio are retried without VAD
+UNCOVERED_MIN_RMS = 0.003
+
+
+def _has_audio_energy(chunk):
+    import numpy as np
+
+    if len(chunk) == 0:
+        return False
+    return float(np.sqrt(np.mean(chunk.astype(np.float64) ** 2))) >= UNCOVERED_MIN_RMS
+
+
+def uncovered_audio_gaps(segments, audio):
+    """Long regions (>= UNCOVERED_MIN_SEC) with audio energy that neither VAD nor missed_speech transcribed."""
+    duration = len(audio) / SR
+    ordered = sorted(segments, key=lambda s: s["start"])
+    gaps = []
+    cursor = 0.0
+    for seg in ordered:
+        if seg["start"] - cursor >= UNCOVERED_MIN_SEC:
+            if _has_audio_energy(audio[int(cursor * SR):int(seg["start"] * SR)]):
+                gaps.append((cursor, seg["start"]))
+        cursor = max(cursor, seg["end"])
+    if duration - cursor >= UNCOVERED_MIN_SEC:
+        if _has_audio_energy(audio[int(cursor * SR):]):
+            gaps.append((cursor, duration))
+    return gaps
+
+
 def transcribe(model, audio, language, beam_size, vad, on_language=None):
     """on_language(language) is called as soon as the language is known, before the (long) decoding starts."""
     duration = len(audio) / SR
@@ -475,6 +504,29 @@ def transcribe(model, audio, language, beam_size, vad, on_language=None):
                  f"({sum(len(p['text'].split()) for p in piece)} words)")
             found += piece
         out = sorted(out + found, key=lambda seg: seg["start"])
+    if vad:
+        extra_gaps = uncovered_audio_gaps(out, audio)
+        if extra_gaps:
+            recovered = []
+            for start, end in extra_gaps:
+                before = " ".join(seg["text"] for seg in out if seg["end"] <= start)
+                extra, _ = model.transcribe(audio[int(start * SR):int(end * SR)],
+                                            language=language or getattr(info_, "language", None),
+                                            beam_size=beam_size, word_timestamps=True, vad_filter=False,
+                                            condition_on_previous_text=False,
+                                            initial_prompt=before[-200:].strip() or None)
+                piece = [
+                    _segment_dict(s, start)
+                    for s in extra
+                    if not (
+                        getattr(s, "no_speech_prob", 0.0) > 0.6
+                        and getattr(s, "avg_logprob", 0.0) < -1.0
+                    )
+                ]
+                info(f"Uncovered audio: {start:.1f}-{end:.1f} s transcribed without VAD "
+                     f"({sum(len(p['text'].split()) for p in piece)} words)")
+                recovered += piece
+            out = sorted(out + recovered, key=lambda seg: seg["start"])
     # segments without a letter or digit ("***" on a noise) are not text
     return [seg for seg in out if any(ch.isalnum() for ch in seg["text"])], info_
 
