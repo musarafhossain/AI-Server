@@ -185,7 +185,10 @@ class WhisperEngine:
             if not p.is_file():
                 raise RuntimeError(f'Configured worker Python is missing: {p}; rerun setup.py')
             return p
-        roots = [Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[3]]
+        roots = [
+            r for r in (Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[3])
+            if (r / 'src' / 'whisperx_cli.py').is_file()
+        ] or [Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[3]]
         candidates = [
             *(r / '.venv' / 'Scripts' / 'python.exe' for r in roots),
             *(r / '.venv' / 'bin' / 'python' for r in roots),
