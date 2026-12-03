@@ -1,0 +1,2 @@
+# setup.py installs this separately with the selected CPU / Metal / CUDA build flags.
+llama-cpp-python>=0.3.16,<0.4
