@@ -53,6 +53,8 @@ class ModelCache:
         self.compute_type = compute_type
         self.low_vram = low_vram
         self._models: dict[str, object] = {}
+        self._align_models: dict[str, object] = {}
+        self._speaker_model = None
         self._lock = threading.Lock()
 
     def get(self, name: str):
@@ -75,7 +77,25 @@ class ModelCache:
 
     def loaded_names(self) -> list[str]:
         with self._lock:
-            return list(self._models.keys())
+            names = list(self._models.keys())
+            names.extend(f'align-{lang}' for lang in self._align_models)
+            if self._speaker_model is not None:
+                names.append('pyannote')
+            return names
+
+    def get_align(self, language: str, device: str):
+        with self._lock:
+            if language not in self._align_models:
+                loaded = wx.load_align_model(language, self.model_dir, device)
+                if loaded is not None:
+                    self._align_models[language] = loaded
+            return self._align_models.get(language)
+
+    def get_speaker(self):
+        with self._lock:
+            if self._speaker_model is None:
+                self._speaker_model = wx.load_speaker_model(self.model_dir)
+            return self._speaker_model
 
 
 def _torch_device(device: str, low_vram: bool) -> str:
@@ -120,12 +140,12 @@ def _run_final_pipeline(
         log_fn(f'Aligning words on {tdev}')
         if emit_fn:
             emit_fn({'type': 'progress', 'stage': 'align', 'value': 62})
-        words = wx.align_words(segments, audio, language, model_dir, tdev)
+        words = wx.align_words(segments, audio, language, model_dir, tdev, preloaded=cache.get_align(language, tdev))
         if emit_fn:
             emit_fn({'type': 'progress', 'stage': 'align', 'value': 80})
         if words:
             log_fn(f'Finding speakers on {tdev}')
-            wx.label_speakers(audio, words, model_dir, tdev, num_speakers, 'silhouette')
+            wx.label_speakers(audio, words, model_dir, tdev, num_speakers, 'silhouette', preloaded=cache.get_speaker())
 
     out_segments = wx.to_segments(words)
     return {
@@ -374,21 +394,35 @@ def main():
     cache = ModelCache(args.model_dir, device, compute_type, low_vram)
 
     # Preload final model on startup; preload live model too when not constrained by < 6 GB VRAM.
-    final_m = cache.get(args.final_model)
-    warmup_model = final_m
+    warmup_targets = [cache.get(args.final_model)]
     if not low_vram and args.live_model != args.final_model:
-        warmup_model = cache.get(args.live_model)
+        warmup_targets.append(cache.get(args.live_model))
+    for warmup_model in warmup_targets:
+        try:
+            warmup_model.transcribe(
+                np.zeros(wx.SR // 2, dtype=np.float32),
+                language='en',
+                word_timestamps=False,
+                temperature=0.0,
+                condition_on_previous_text=False,
+                vad_filter=False,
+            )
+        except Exception:
+            pass
+
+    # Preload speaker diarization and installed alignment models.
     try:
-        warmup_model.transcribe(
-            np.zeros(wx.SR // 2, dtype=np.float32),
-            language='en',
-            word_timestamps=False,
-            temperature=0.0,
-            condition_on_previous_text=False,
-            vad_filter=False,
-        )
+        cache.get_speaker()
     except Exception:
         pass
+    tdev = _torch_device(device, low_vram)
+    for align_dir in sorted(args.model_dir.glob('align-*')):
+        if align_dir.is_dir():
+            lang = align_dir.name.removeprefix('align-')
+            try:
+                cache.get_align(lang, tdev)
+            except Exception:
+                pass
 
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.bind(('127.0.0.1', 0))
