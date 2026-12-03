@@ -365,13 +365,20 @@ def main():
 
     threading.Thread(target=watch_stdin, daemon=True).start()
 
+    # Run all jobs on the main thread (the same thread that preloaded the models)
+    # because MLX GPU streams are thread-local.
+    job_queue: queue.Queue[socket.socket] = queue.Queue()
+
+    def accept_loop():
+        while True:
+            conn, _ = srv.accept()
+            job_queue.put(conn)
+
+    threading.Thread(target=accept_loop, daemon=True).start()
+
     while True:
-        conn, _ = srv.accept()
-        threading.Thread(
-            target=handle_connection,
-            args=(cache, args.model_dir, device, low_vram, conn),
-            daemon=True,
-        ).start()
+        conn = job_queue.get()
+        handle_connection(cache, args.model_dir, device, low_vram, conn)
 
 
 if __name__ == '__main__':
