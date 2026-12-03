@@ -173,7 +173,7 @@ def _handle_live(cache: ModelCache, model_dir: Path, device: str, low_vram: bool
 
         emit_fn({'type': 'ready', 'live_model': live_name, 'model': final_name, 'device': device})
 
-        block_bytes = int(wx.SR * streaming.BLOCK_SEC) * 2
+        block_bytes = int(wx.SR * 0.25) * 2
         blocks: queue.Queue = queue.Queue()
 
         def reader():
@@ -202,30 +202,63 @@ def _handle_live(cache: ModelCache, model_dir: Path, device: str, low_vram: bool
 
         threading.Thread(target=reader, daemon=True).start()
 
-        history, segmenter = streaming.AudioHistory(), streaming.Segmenter()
-        language_opt = payload.get('language')
+        history = streaming.AudioHistory()
+        segmenter = streaming.Segmenter(pause_sec=0.4, max_utt_sec=5.0)
+        session_language = payload.get('language')
+        last_partial_at = 0.0
+        last_partial_text = ''
+
+        def _decode_live_clip(clip: np.ndarray, beam_size: int = 1):
+            nonlocal session_language
+            segments, info_ = live_model.transcribe(
+                clip, language=session_language, beam_size=beam_size,
+                word_timestamps=False, temperature=0.0,
+                condition_on_previous_text=False, vad_filter=False,
+            )
+            if session_language is None and getattr(info_, 'language', None):
+                session_language = info_.language
+            clip_sec = len(clip) / wx.SR
+            valid = []
+            for s in segments:
+                if s.end > clip_sec + 1.0:
+                    continue
+                if s.text.strip() and not (s.no_speech_prob > 0.6 and s.avg_logprob < -1.0):
+                    valid.append(s)
+            return valid
 
         def transcribe_utterance(start: float, end: float):
+            nonlocal last_partial_text
             start_p = max(0.0, start - streaming.PAD_SEC)
             end_p = end + streaming.PAD_SEC
             clip = history.get(start_p, end_p)
             if len(clip) < wx.SR * 0.3:
                 return
-            segments, _ = live_model.transcribe(
-                clip, language=language_opt, beam_size=5,
-                temperature=0.0, condition_on_previous_text=False, vad_filter=False,
-            )
-            clip_sec = len(clip) / wx.SR
-            for s in segments:
-                if s.end > clip_sec + 1.0:
-                    continue
-                if s.text.strip() and not (s.no_speech_prob > 0.6 and s.avg_logprob < -1.0):
-                    emit_fn({
-                        'type': 'live',
-                        'start': round(start_p + s.start, 2),
-                        'end': round(start_p + s.end, 2),
-                        'text': s.text.strip(),
-                    })
+            for s in _decode_live_clip(clip, beam_size=1):
+                emit_fn({
+                    'type': 'live',
+                    'start': round(start_p + s.start, 2),
+                    'end': round(start_p + s.end, 2),
+                    'text': s.text.strip(),
+                })
+            last_partial_text = ''
+
+        def emit_partial():
+            nonlocal last_partial_at, last_partial_text
+            if segmenter.utt_start is None:
+                return
+            utt_start_sec = segmenter.utt_start * streaming.FRAME_SEC
+            now_sec = history.n / wx.SR
+            if now_sec - utt_start_sec < 0.75 or now_sec - last_partial_at < 0.75:
+                return
+            clip_start = max(0.0, max(utt_start_sec - streaming.PAD_SEC, now_sec - 12.0))
+            clip = history.get(clip_start, now_sec)
+            if len(clip) < wx.SR * 0.5:
+                return
+            text = ' '.join(s.text.strip() for s in _decode_live_clip(clip, beam_size=1)).strip()
+            last_partial_at = now_sec
+            if text and text != last_partial_text:
+                last_partial_text = text
+                emit_fn({'type': 'partial', 'text': text})
 
         pending: list[tuple[float, float]] = []
 
@@ -249,7 +282,10 @@ def _handle_live(cache: ModelCache, model_dir: Path, device: str, low_vram: bool
                     block = blocks.get_nowait()
                 except queue.Empty:
                     break
-            transcribe_pending()
+            if pending:
+                transcribe_pending()
+            elif not finished:
+                emit_partial()
 
         pending.extend(segmenter.flush())
         transcribe_pending()
@@ -338,9 +374,21 @@ def main():
     cache = ModelCache(args.model_dir, device, compute_type, low_vram)
 
     # Preload final model on startup; preload live model too when not constrained by < 6 GB VRAM.
-    cache.get(args.final_model)
+    final_m = cache.get(args.final_model)
+    warmup_model = final_m
     if not low_vram and args.live_model != args.final_model:
-        cache.get(args.live_model)
+        warmup_model = cache.get(args.live_model)
+    try:
+        warmup_model.transcribe(
+            np.zeros(wx.SR // 2, dtype=np.float32),
+            language='en',
+            word_timestamps=False,
+            temperature=0.0,
+            condition_on_previous_text=False,
+            vad_filter=False,
+        )
+    except Exception:
+        pass
 
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.bind(('127.0.0.1', 0))

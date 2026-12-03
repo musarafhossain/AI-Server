@@ -40,7 +40,9 @@ class AudioHistory:
 class Segmenter:
     """Energy voice activity detection with an adaptive noise floor; yields (start_sec, end_sec) utterances."""
 
-    def __init__(self):
+    def __init__(self, pause_sec=PAUSE_SEC, max_utt_sec=MAX_UTT_SEC):
+        self.pause_sec = pause_sec
+        self.max_utt_sec = max_utt_sec
         self.frame = int(FRAME_SEC * SR)
         self.levels = []  # dB per frame, all frames so far
         self.pending = np.zeros(0, dtype=np.float32)
@@ -61,9 +63,9 @@ class Segmenter:
                 self.last_speech = i
             if self.utt_start is None:
                 continue
-            if (i - self.last_speech) * FRAME_SEC >= PAUSE_SEC:
+            if (i - self.last_speech) * FRAME_SEC >= self.pause_sec:
                 done.append(self._close(self.last_speech + 1))
-            elif (i - self.utt_start) * FRAME_SEC >= MAX_UTT_SEC:
+            elif (i - self.utt_start) * FRAME_SEC >= self.max_utt_sec:
                 window = range(i - int(2 / FRAME_SEC), i)
                 cut = min(window, key=lambda j: self.levels[j])
                 done.append(self._close(cut, keep_going=True))
