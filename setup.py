@@ -212,9 +212,12 @@ def prepare_worker(name):
     """Provision the source worker on Apple Silicon instead of silently using per-job processes."""
     if name != 'macos-arm64':
         return None
-    repo = ROOT.parents[1]
-    requirements = repo / 'requirements.txt'
-    if not requirements.is_file() or not (repo / 'src/whisperx_cli.py').is_file():
+    candidates = [
+        (ROOT / 'requirements-engine.txt', ROOT / 'src/whisperx_cli.py'),
+        (ROOT.parents[1] / 'requirements.txt', ROOT.parents[1] / 'src/whisperx_cli.py'),
+    ]
+    requirements = next((req for req, cli in candidates if req.is_file() and cli.is_file()), None)
+    if requirements is None:
         raise RuntimeError('Mac model preloading requires the complete Transcription Engine repository')
     subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', str(requirements)], check=True)
     subprocess.run([sys.executable, '-c',

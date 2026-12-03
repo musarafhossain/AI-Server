@@ -10,8 +10,10 @@ import sys
 import threading
 import traceback
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-SRC_DIR = REPO_ROOT / 'src'
+SRC_DIR = next(
+    (p / 'src' for p in (Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[3]) if (p / 'src' / 'whisperx_cli.py').is_file()),
+    Path(__file__).resolve().parents[3] / 'src',
+)
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
