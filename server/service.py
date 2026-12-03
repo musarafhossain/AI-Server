@@ -49,8 +49,13 @@ class InferenceService:
 
     async def start(self):
         self.store.recover()
+        startup = []
         if hasattr(self.engine, 'start'):
-            await self.engine.start()
+            startup.append(self.engine.start())
+        if hasattr(self.llm, 'start'):
+            startup.append(self.llm.start())
+        if startup:
+            await asyncio.gather(*startup)
         self.tasks = [asyncio.create_task(self.worker()) for _ in range(self.settings.slots)]
         self.tasks.append(asyncio.create_task(self.cleanup()))
 

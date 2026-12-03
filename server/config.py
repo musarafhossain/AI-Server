@@ -22,6 +22,7 @@ class Settings(BaseModel):
     llm_path: Path | None = None
     llm_context: int = Field(default=16384, ge=4096, le=32768)
     llm_gpu_layers: int = Field(default=-1, ge=-1)
+    llm_keep_alive: int | str = -1
     # Shared budget: a live session, file transcription or LLM request costs one slot.
     slots: int = Field(default=1, ge=1, le=64)
     queue_limit: int = Field(default=10000, ge=1)

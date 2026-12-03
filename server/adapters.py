@@ -28,6 +28,28 @@ class Ollama:
     def __init__(self, settings):
         self.settings = settings
 
+    async def start(self):
+        s = self.settings
+        if not getattr(s, 'preload_models', True) or s.llm_keep_alive == 0:
+            return
+        try:
+            log.info('Preloading Ollama model (%s)...', s.llm_model)
+            async with httpx.AsyncClient(base_url=s.ollama_url, timeout=300, trust_env=False) as client:
+                response = await client.post('/api/chat', json={
+                    'model': s.llm_model,
+                    'messages': [],
+                    'stream': False,
+                    'keep_alive': s.llm_keep_alive,
+                    'options': {'num_ctx': s.llm_context},
+                })
+                response.raise_for_status()
+                value = response.json()
+                if value.get('error'):
+                    raise RuntimeError(value['error'])
+            log.info('Ollama model preloaded (%s, keep_alive=%r)', s.llm_model, s.llm_keep_alive)
+        except Exception as exc:
+            log.warning('Could not preload Ollama model %s: %s', s.llm_model, exc)
+
     async def chat(self, payload):
         s = self.settings
         context = min(payload.get('context_size', s.llm_context), s.llm_context)
@@ -38,7 +60,7 @@ class Ollama:
         async with httpx.AsyncClient(base_url=s.ollama_url, timeout=s.job_timeout, trust_env=False) as client:
             response = await client.post('/api/chat', json={
                 'model': s.llm_model, 'messages': payload['messages'], 'stream': False,
-                'options': options, 'keep_alive': 0,
+                'options': options, 'keep_alive': s.llm_keep_alive,
             })
             response.raise_for_status()
             value = response.json()

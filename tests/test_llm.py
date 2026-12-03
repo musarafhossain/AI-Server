@@ -120,8 +120,30 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                                          'language': 'en', 'max_tokens': 128, 'temperature': .3})
         self.assertEqual(notes['mode'], 'hierarchical')
         self.assertEqual(notes['runtime'], 'ollama')
-        self.assertTrue(all(r['keep_alive'] == 0 and not r['stream'] for r in requests))
+        self.assertTrue(all(r['keep_alive'] == settings.llm_keep_alive and not r['stream'] for r in requests))
         self.assertTrue(all(r['model'] == 'gemma3:4b' for r in requests))
+
+    async def test_ollama_preload_warms_model_on_start(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            settings = Settings(data_dir=root, api_key='a'*32, engine=root / 'engine', models=root)
+        requests = []
+
+        def handle(request):
+            requests.append(json.loads(request.content))
+            return httpx.Response(200, json={'done': True})
+
+        original = httpx.AsyncClient
+        def client(**kwargs):
+            return original(**kwargs, transport=httpx.MockTransport(handle))
+
+        with patch('server.adapters.httpx.AsyncClient', side_effect=client):
+            await Ollama(settings).start()
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]['model'], 'gemma3:4b')
+        self.assertEqual(requests[0]['messages'], [])
+        self.assertEqual(requests[0]['keep_alive'], -1)
+        self.assertFalse(requests[0]['stream'])
 
     async def test_native_abort_retries_cpu_and_cleans_temporary_files(self):
         with tempfile.TemporaryDirectory() as temp:
