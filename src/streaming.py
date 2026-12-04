@@ -17,6 +17,42 @@ SPEECH_DB = 8.0  # a frame is speech when this many dB above the noise floor
 PAUSE_SEC = 0.5  # this much silence ends an utterance
 MAX_UTT_SEC = 10.0  # longer speech is cut at the quietest frame of its last 2 s
 PAD_SEC = 0.2  # audio kept before and after each utterance
+LIVE_CLIP_SEC = 28.0  # queued utterances are joined into one clip up to this length (Whisper window: 30 s)
+MIN_CLIP_SEC = 0.3  # shorter clips are not worth a decoder pass
+OVERRUN_SEC = 1.0  # a segment ending this far past its clip is made up (typically "Thank you." on silence)
+NO_SPEECH_PROB = 0.6  # a segment above this no-speech probability ...
+MIN_AVG_LOGPROB = -1.0  # ... and below this average log-probability is noise, not speech
+
+
+def is_hallucination(segment):
+    """Whisper's typical made-up text on silence: likely no speech and a low-confidence decode."""
+    return (getattr(segment, "no_speech_prob", 0.0) > NO_SPEECH_PROB
+            and getattr(segment, "avg_logprob", 0.0) < MIN_AVG_LOGPROB)
+
+
+def decode_clip(model, clip, language=None, beam_size=1):
+    """Fast live decode of one clip: (kept segments, info). Temperature 0 only: no re-decoding at higher
+    temperatures, which costs several decoder passes per clip; no word timestamps, which live text never shows."""
+    segments, info = model.transcribe(clip, language=language, beam_size=beam_size, word_timestamps=False,
+                                      temperature=0.0, condition_on_previous_text=False, vad_filter=False)
+    clip_sec = len(clip) / SR
+    return [s for s in segments
+            if s.end <= clip_sec + OVERRUN_SEC and s.text.strip() and not is_hallucination(s)], info
+
+
+def padded(start, end):
+    """The utterance (start, end) with PAD_SEC of audio kept on both sides."""
+    return max(0.0, start - PAD_SEC), end + PAD_SEC
+
+
+def take_pending(pending, max_sec=LIVE_CLIP_SEC):
+    """Pops the next clip (start, end) off `pending` (a deque of utterances). Whisper encodes a full 30 s window per
+    call however short the clip, so utterances that queued up meanwhile are joined into one clip: the live text
+    catches up instead of falling behind."""
+    start, end = pending.popleft()
+    while pending and pending[0][1] - start <= max_sec:
+        end = pending.popleft()[1]
+    return start, end
 
 
 class AudioHistory:
@@ -40,7 +76,9 @@ class AudioHistory:
 class Segmenter:
     """Energy voice activity detection with an adaptive noise floor; yields (start_sec, end_sec) utterances."""
 
-    def __init__(self):
+    def __init__(self, pause_sec=PAUSE_SEC, max_utt_sec=MAX_UTT_SEC):
+        self.pause_sec = pause_sec
+        self.max_utt_sec = max_utt_sec
         self.frame = int(FRAME_SEC * SR)
         self.levels = []  # dB per frame, all frames so far
         self.pending = np.zeros(0, dtype=np.float32)
@@ -61,9 +99,9 @@ class Segmenter:
                 self.last_speech = i
             if self.utt_start is None:
                 continue
-            if (i - self.last_speech) * FRAME_SEC >= PAUSE_SEC:
+            if (i - self.last_speech) * FRAME_SEC >= self.pause_sec:
                 done.append(self._close(self.last_speech + 1))
-            elif (i - self.utt_start) * FRAME_SEC >= MAX_UTT_SEC:
+            elif (i - self.utt_start) * FRAME_SEC >= self.max_utt_sec:
                 window = range(i - int(2 / FRAME_SEC), i)
                 cut = min(window, key=lambda j: self.levels[j])
                 done.append(self._close(cut, keep_going=True))

@@ -1,0 +1,241 @@
+[
+  {
+    "elapsed_seconds": 0.034,
+    "type": "status",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "queued",
+    "queue_position": 1,
+    "result": null,
+    "error": null,
+    "progress": null
+  },
+  {
+    "elapsed_seconds": 0.261,
+    "type": "status",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "queue_position": null,
+    "result": null,
+    "error": null,
+    "progress": null
+  },
+  {
+    "elapsed_seconds": 0.331,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "final",
+    "value": 0
+  },
+  {
+    "elapsed_seconds": 5.869,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "final",
+    "value": 56
+  },
+  {
+    "elapsed_seconds": 5.908,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "align",
+    "value": 62
+  },
+  {
+    "elapsed_seconds": 16.03,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "align",
+    "value": 80
+  },
+  {
+    "elapsed_seconds": 19.461,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "speakers",
+    "value": 86
+  },
+  {
+    "elapsed_seconds": 19.51,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "speakers",
+    "value": 92
+  },
+  {
+    "elapsed_seconds": 19.564,
+    "type": "progress",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "running",
+    "stage": "speakers",
+    "value": 98
+  },
+  {
+    "elapsed_seconds": 19.582,
+    "type": "done",
+    "job_id": "3aac4b05051f412a9215e5d5893279c5",
+    "status": "completed",
+    "queue_position": null,
+    "result": {
+      "language": "en",
+      "model": "whisper-large-v3",
+      "device": "cuda",
+      "duration": 11.0,
+      "speakers": [
+        "SPEAKER_00"
+      ],
+      "segments": [
+        {
+          "speaker": "SPEAKER_00",
+          "start": 0.421,
+          "end": 10.28,
+          "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+          "words": [
+            {
+              "word": "And",
+              "start": 0.421,
+              "end": 0.541,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "so,",
+              "start": 0.641,
+              "end": 0.962,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "my",
+              "start": 1.022,
+              "end": 1.242,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "fellow",
+              "start": 1.323,
+              "end": 1.643,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "Americans,",
+              "start": 1.703,
+              "end": 3.547,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "ask",
+              "start": 3.567,
+              "end": 3.787,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "not",
+              "start": 4.028,
+              "end": 4.348,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "what",
+              "start": 5.411,
+              "end": 5.611,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "your",
+              "start": 5.651,
+              "end": 5.851,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "country",
+              "start": 5.952,
+              "end": 6.412,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "can",
+              "start": 6.493,
+              "end": 6.673,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "do",
+              "start": 6.693,
+              "end": 6.893,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "for",
+              "start": 6.974,
+              "end": 7.114,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "you,",
+              "start": 7.154,
+              "end": 7.455,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "ask",
+              "start": 8.396,
+              "end": 8.577,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "what",
+              "start": 8.637,
+              "end": 8.817,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "you",
+              "start": 8.897,
+              "end": 9.138,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "can",
+              "start": 9.238,
+              "end": 9.398,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "do",
+              "start": 9.438,
+              "end": 9.619,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "for",
+              "start": 9.699,
+              "end": 9.819,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "your",
+              "start": 9.859,
+              "end": 10.019,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "country.",
+              "start": 10.08,
+              "end": 10.28,
+              "speaker": "SPEAKER_00"
+            }
+          ]
+        }
+      ]
+    },
+    "error": null,
+    "progress": {
+      "stage": "complete",
+      "value": 100
+    }
+  }
+]

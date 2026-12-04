@@ -1,0 +1,46 @@
+{
+  "id": "93f0aa5a59e54afa8dea377544c211e1",
+  "kind": "transcription",
+  "status": "completed",
+  "queue_position": null,
+  "result": {
+    "language": "en",
+    "model": "whisper-large-v3",
+    "device": "cuda",
+    "duration": 8.308,
+    "speakers": [
+      "SPEAKER_00"
+    ],
+    "segments": [
+      {
+        "speaker": "SPEAKER_00",
+        "start": 0.945,
+        "end": 6.884,
+        "text": "1-0-0-0-1 90210 01803",
+        "words": [
+          {
+            "word": "1-0-0-0-1",
+            "start": 0.945,
+            "end": 1.207,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "90210",
+            "start": 3.986,
+            "end": 4.313,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "01803",
+            "start": 6.761,
+            "end": 6.884,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "created": 1796292862.0334837,
+  "updated": 1796292869.052683
+}

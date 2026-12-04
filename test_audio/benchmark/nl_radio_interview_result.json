@@ -1,0 +1,919 @@
+{
+  "id": "0be38fdf685b4600a1ebba93efce6047",
+  "kind": "transcription",
+  "status": "completed",
+  "queue_position": null,
+  "result": {
+    "language": "nl",
+    "model": "whisper-large-v3",
+    "device": "cuda",
+    "duration": 52.262,
+    "speakers": [
+      "SPEAKER_00",
+      "SPEAKER_01"
+    ],
+    "segments": [
+      {
+        "speaker": "SPEAKER_00",
+        "start": 0.645,
+        "end": 5.82,
+        "text": "Welkom in de studio, Wim. Je hebt net een boek geschreven over fietsen in Nederland.",
+        "words": [
+          {
+            "word": "Welkom",
+            "start": 0.645,
+            "end": 1.049,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "in",
+            "start": 1.089,
+            "end": 1.17,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "de",
+            "start": 1.21,
+            "end": 1.291,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "studio,",
+            "start": 1.331,
+            "end": 2.099,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "Wim.",
+            "start": 2.139,
+            "end": 2.22,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "Je",
+            "start": 3.263,
+            "end": 3.364,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "hebt",
+            "start": 3.384,
+            "end": 3.585,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "net",
+            "start": 3.646,
+            "end": 3.787,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "een",
+            "start": 3.827,
+            "end": 3.968,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "boek",
+            "start": 4.008,
+            "end": 4.189,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "geschreven",
+            "start": 4.209,
+            "end": 4.773,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "over",
+            "start": 4.834,
+            "end": 5.075,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "fietsen",
+            "start": 5.115,
+            "end": 5.438,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "in",
+            "start": 5.478,
+            "end": 5.558,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "Nederland.",
+            "start": 5.578,
+            "end": 5.82,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 6.532,
+        "end": 9.54,
+        "text": "Dank je. Ja, het heet de Fietsrepubliek.",
+        "words": [
+          {
+            "word": "Dank",
+            "start": 6.532,
+            "end": 6.677,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "je.",
+            "start": 6.698,
+            "end": 6.76,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Ja,",
+            "start": 7.985,
+            "end": 8.429,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "het",
+            "start": 8.449,
+            "end": 8.55,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "heet",
+            "start": 8.57,
+            "end": 8.752,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "de",
+            "start": 8.772,
+            "end": 8.853,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Fietsrepubliek.",
+            "start": 8.894,
+            "end": 9.54,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_00",
+        "start": 9.926,
+        "end": 12.7,
+        "text": "Mooie titel. Waarom dit onderwerp?",
+        "words": [
+          {
+            "word": "Mooie",
+            "start": 9.926,
+            "end": 10.253,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "titel.",
+            "start": 10.294,
+            "end": 10.54,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "Waarom",
+            "start": 11.623,
+            "end": 11.989,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "dit",
+            "start": 12.009,
+            "end": 12.192,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "onderwerp?",
+            "start": 12.253,
+            "end": 12.7,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 13.121,
+        "end": 22.62,
+        "text": "Ik ben Belg en toen ik in Amsterdam kwam wonen, viel me meteen op hoeveel mensen fietsen. Echt? Ja, echt overal. Kinderen, ouderen, mensen in pak.",
+        "words": [
+          {
+            "word": "Ik",
+            "start": 13.121,
+            "end": 13.201,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "ben",
+            "start": 13.242,
+            "end": 13.382,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Belg",
+            "start": 13.422,
+            "end": 13.965,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "en",
+            "start": 14.005,
+            "end": 14.105,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "toen",
+            "start": 14.125,
+            "end": 14.286,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "ik",
+            "start": 14.326,
+            "end": 14.426,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "in",
+            "start": 14.447,
+            "end": 14.567,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Amsterdam",
+            "start": 14.587,
+            "end": 15.129,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "kwam",
+            "start": 15.169,
+            "end": 15.33,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "wonen,",
+            "start": 15.37,
+            "end": 15.953,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "viel",
+            "start": 15.993,
+            "end": 16.153,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "me",
+            "start": 16.194,
+            "end": 16.274,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "meteen",
+            "start": 16.294,
+            "end": 16.696,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "op",
+            "start": 16.736,
+            "end": 16.856,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "hoeveel",
+            "start": 16.876,
+            "end": 17.218,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "mensen",
+            "start": 17.238,
+            "end": 17.539,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "fietsen.",
+            "start": 17.579,
+            "end": 17.78,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Echt?",
+            "start": 17.884,
+            "end": 18.04,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Ja,",
+            "start": 18.544,
+            "end": 18.971,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "echt",
+            "start": 19.032,
+            "end": 19.235,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "overal.",
+            "start": 19.296,
+            "end": 19.6,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Kinderen,",
+            "start": 20.801,
+            "end": 21.407,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "ouderen,",
+            "start": 21.468,
+            "end": 22.094,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "mensen",
+            "start": 22.135,
+            "end": 22.418,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "in",
+            "start": 22.438,
+            "end": 22.519,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "pak.",
+            "start": 22.539,
+            "end": 22.62,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_00",
+        "start": 23.144,
+        "end": 24.48,
+        "text": "En in België is dat anders?",
+        "words": [
+          {
+            "word": "En",
+            "start": 23.144,
+            "end": 23.265,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "in",
+            "start": 23.306,
+            "end": 23.427,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "België",
+            "start": 23.468,
+            "end": 23.933,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "is",
+            "start": 23.974,
+            "end": 24.075,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "dat",
+            "start": 24.116,
+            "end": 24.278,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "anders?",
+            "start": 24.338,
+            "end": 24.48,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 25.041,
+        "end": 28.5,
+        "text": "In Vlaanderen wordt ook veel gefietst, maar in Brussel bijvoorbeeld veel minder.",
+        "words": [
+          {
+            "word": "In",
+            "start": 25.041,
+            "end": 25.162,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Vlaanderen",
+            "start": 25.202,
+            "end": 25.604,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "wordt",
+            "start": 25.624,
+            "end": 25.826,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "ook",
+            "start": 25.866,
+            "end": 26.007,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "veel",
+            "start": 26.047,
+            "end": 26.228,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "gefietst,",
+            "start": 26.268,
+            "end": 26.891,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "maar",
+            "start": 26.911,
+            "end": 27.072,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "in",
+            "start": 27.112,
+            "end": 27.213,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Brussel",
+            "start": 27.233,
+            "end": 27.515,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "bijvoorbeeld",
+            "start": 27.555,
+            "end": 28.098,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "veel",
+            "start": 28.138,
+            "end": 28.319,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "minder.",
+            "start": 28.359,
+            "end": 28.5,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_00",
+        "start": 29.086,
+        "end": 30.54,
+        "text": "Hoe lang heb je aan het boek gewerkt?",
+        "words": [
+          {
+            "word": "Hoe",
+            "start": 29.086,
+            "end": 29.247,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "lang",
+            "start": 29.268,
+            "end": 29.449,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "heb",
+            "start": 29.47,
+            "end": 29.611,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "je",
+            "start": 29.631,
+            "end": 29.732,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "aan",
+            "start": 29.752,
+            "end": 29.873,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "het",
+            "start": 29.914,
+            "end": 30.015,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "boek",
+            "start": 30.035,
+            "end": 30.217,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "gewerkt?",
+            "start": 30.257,
+            "end": 30.54,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 31.026,
+        "end": 38.48,
+        "text": "Bijna drie jaar. Ik heb meer dan honderd mensen geïnterviewd. Honderd? Ja. Van fietsenmakers tot wethouders.",
+        "words": [
+          {
+            "word": "Bijna",
+            "start": 31.026,
+            "end": 31.312,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "drie",
+            "start": 31.354,
+            "end": 31.497,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "jaar.",
+            "start": 31.518,
+            "end": 31.62,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Ik",
+            "start": 32.844,
+            "end": 32.924,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "heb",
+            "start": 32.945,
+            "end": 33.086,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "meer",
+            "start": 33.126,
+            "end": 33.348,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "dan",
+            "start": 33.388,
+            "end": 33.55,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "honderd",
+            "start": 33.59,
+            "end": 33.892,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "mensen",
+            "start": 33.933,
+            "end": 34.235,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "geïnterviewd.",
+            "start": 34.256,
+            "end": 34.8,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Honderd?",
+            "start": 34.863,
+            "end": 35.18,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Ja.",
+            "start": 35.662,
+            "end": 36.87,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "Van",
+            "start": 36.91,
+            "end": 37.091,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "fietsenmakers",
+            "start": 37.132,
+            "end": 37.796,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "tot",
+            "start": 37.836,
+            "end": 37.977,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "wethouders.",
+            "start": 38.017,
+            "end": 38.48,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_00",
+        "start": 39.125,
+        "end": 40.4,
+        "text": "Wat was het mooiste gesprek?",
+        "words": [
+          {
+            "word": "Wat",
+            "start": 39.125,
+            "end": 39.307,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "was",
+            "start": 39.347,
+            "end": 39.489,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "het",
+            "start": 39.53,
+            "end": 39.631,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "mooiste",
+            "start": 39.651,
+            "end": 39.975,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "gesprek?",
+            "start": 40.015,
+            "end": 40.4,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 40.802,
+        "end": 43.88,
+        "text": "Met een vrouw van 92 die nog elke dag naar de markt fietst.",
+        "words": [
+          {
+            "word": "Met",
+            "start": 40.802,
+            "end": 40.882,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "een",
+            "start": 40.902,
+            "end": 41.043,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "vrouw",
+            "start": 41.063,
+            "end": 41.264,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "van",
+            "start": 41.285,
+            "end": 41.446,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "92",
+            "start": 41.466,
+            "end": 42.25,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "die",
+            "start": 42.291,
+            "end": 42.391,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "nog",
+            "start": 42.411,
+            "end": 42.592,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "elke",
+            "start": 42.633,
+            "end": 42.894,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "dag",
+            "start": 42.934,
+            "end": 43.115,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "naar",
+            "start": 43.156,
+            "end": 43.297,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "de",
+            "start": 43.317,
+            "end": 43.377,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "markt",
+            "start": 43.417,
+            "end": 43.618,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "fietst.",
+            "start": 43.679,
+            "end": 43.88,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_00",
+        "start": 44.42,
+        "end": 44.879,
+        "text": "Geweldig.",
+        "words": [
+          {
+            "word": "Geweldig.",
+            "start": 44.42,
+            "end": 44.879,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 45.262,
+        "end": 47.38,
+        "text": "Ze zei, zolang ik kan trappen, leef ik.",
+        "words": [
+          {
+            "word": "Ze",
+            "start": 45.262,
+            "end": 45.383,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "zei,",
+            "start": 45.404,
+            "end": 45.888,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "zolang",
+            "start": 45.908,
+            "end": 46.21,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "ik",
+            "start": 46.251,
+            "end": 46.311,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "kan",
+            "start": 46.351,
+            "end": 46.493,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "trappen,",
+            "start": 46.533,
+            "end": 47.077,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "leef",
+            "start": 47.118,
+            "end": 47.259,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "ik.",
+            "start": 47.299,
+            "end": 47.38,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_00",
+        "start": 47.501,
+        "end": 50.54,
+        "text": "Prachtig. Wim, bedankt dat je er was.",
+        "words": [
+          {
+            "word": "Prachtig.",
+            "start": 47.501,
+            "end": 47.96,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "Wim,",
+            "start": 49.101,
+            "end": 49.628,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "bedankt",
+            "start": 49.668,
+            "end": 50.033,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "dat",
+            "start": 50.074,
+            "end": 50.195,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "je",
+            "start": 50.236,
+            "end": 50.317,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "er",
+            "start": 50.358,
+            "end": 50.439,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "was.",
+            "start": 50.459,
+            "end": 50.54,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      },
+      {
+        "speaker": "SPEAKER_01",
+        "start": 51.048,
+        "end": 51.42,
+        "text": "Graag gedaan.",
+        "words": [
+          {
+            "word": "Graag",
+            "start": 51.048,
+            "end": 51.255,
+            "speaker": "SPEAKER_01"
+          },
+          {
+            "word": "gedaan.",
+            "start": 51.275,
+            "end": 51.42,
+            "speaker": "SPEAKER_01"
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "created": 1796292869.1412735,
+  "updated": 1796292901.9277732
+}

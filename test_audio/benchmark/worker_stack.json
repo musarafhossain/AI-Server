@@ -1,0 +1,337 @@
+[
+  {
+    "pid": 12344,
+    "thread_id": 3332,
+    "thread_name": "Thread-3 (handle_connection)",
+    "os_thread_id": 3332,
+    "active": false,
+    "owns_gil": false,
+    "frames": [
+      {
+        "name": "WhisperModel.encode",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\.venv\\Lib\\site-packages\\faster_whisper\\transcribe.py",
+        "module": null,
+        "short_filename": "faster_whisper\\transcribe.py",
+        "line": 1400,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "WhisperModel.generate_segments",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\.venv\\Lib\\site-packages\\faster_whisper\\transcribe.py",
+        "module": null,
+        "short_filename": "faster_whisper\\transcribe.py",
+        "line": 1190,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "restore_speech_timestamps",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\.venv\\Lib\\site-packages\\faster_whisper\\transcribe.py",
+        "module": null,
+        "short_filename": "faster_whisper\\transcribe.py",
+        "line": 1851,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "transcribe",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\src\\whisperx_cli.py",
+        "module": null,
+        "short_filename": "whisperx_cli.py",
+        "line": 488,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "_run_final_pipeline",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\examples\\python_server\\server\\whisper_worker.py",
+        "module": null,
+        "short_filename": "server\\whisper_worker.py",
+        "line": 110,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "_handle_transcribe",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\examples\\python_server\\server\\whisper_worker.py",
+        "module": null,
+        "short_filename": "server\\whisper_worker.py",
+        "line": 148,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "handle_connection",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\examples\\python_server\\server\\whisper_worker.py",
+        "module": null,
+        "short_filename": "server\\whisper_worker.py",
+        "line": 287,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread.run",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1012,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap_inner",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1075,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1032,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": true
+      }
+    ],
+    "process_info": null
+  },
+  {
+    "pid": 12344,
+    "thread_id": 2956,
+    "thread_name": "OtelBatchSpanRecordProcessor",
+    "os_thread_id": 2956,
+    "active": false,
+    "owns_gil": false,
+    "frames": [
+      {
+        "name": "Condition.wait",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 359,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Event.wait",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 655,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "BatchProcessor.worker",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\.venv\\Lib\\site-packages\\opentelemetry\\sdk\\_shared_internal\\__init__.py",
+        "module": null,
+        "short_filename": "_shared_internal\\__init__.py",
+        "line": 159,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": true
+      },
+      {
+        "name": "Thread.run",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1012,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap_inner",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1075,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1032,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": true
+      }
+    ],
+    "process_info": null
+  },
+  {
+    "pid": 12344,
+    "thread_id": 19964,
+    "thread_name": "tqdm_monitor",
+    "os_thread_id": 19964,
+    "active": false,
+    "owns_gil": false,
+    "frames": [
+      {
+        "name": "Condition.wait",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 359,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Event.wait",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 655,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "TMonitor.run",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\.venv\\Lib\\site-packages\\tqdm\\_monitor.py",
+        "module": null,
+        "short_filename": "tqdm\\_monitor.py",
+        "line": 69,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap_inner",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1075,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1032,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": true
+      }
+    ],
+    "process_info": null
+  },
+  {
+    "pid": 12344,
+    "thread_id": 13880,
+    "thread_name": "Thread-1 (watch_stdin)",
+    "os_thread_id": 13880,
+    "active": false,
+    "owns_gil": false,
+    "frames": [
+      {
+        "name": "main.<locals>.watch_stdin",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\examples\\python_server\\server\\whisper_worker.py",
+        "module": null,
+        "short_filename": "server\\whisper_worker.py",
+        "line": 356,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread.run",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1012,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap_inner",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1075,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "Thread._bootstrap",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py",
+        "module": null,
+        "short_filename": "threading.py",
+        "line": 1032,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": true
+      }
+    ],
+    "process_info": null
+  },
+  {
+    "pid": 12344,
+    "thread_id": 23980,
+    "thread_name": "MainThread",
+    "os_thread_id": 23980,
+    "active": false,
+    "owns_gil": false,
+    "frames": [
+      {
+        "name": "socket.accept",
+        "filename": "C:\\Users\\mysel\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socket.py",
+        "module": null,
+        "short_filename": "socket.py",
+        "line": 295,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "main",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\examples\\python_server\\server\\whisper_worker.py",
+        "module": null,
+        "short_filename": "server\\whisper_worker.py",
+        "line": 364,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": false
+      },
+      {
+        "name": "<module>",
+        "filename": "C:\\Users\\mysel\\Desktop\\Transcription Engine\\examples\\python_server\\server\\whisper_worker.py",
+        "module": null,
+        "short_filename": "server\\whisper_worker.py",
+        "line": 373,
+        "locals": null,
+        "is_entry": false,
+        "is_shim_entry": true
+      }
+    ],
+    "process_info": null
+  }
+]

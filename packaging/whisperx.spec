@@ -69,6 +69,7 @@ hiddenimports += [
     'whisperx.alignment', 'transformers.models.wav2vec2', 'torchaudio.pipelines',
     'scipy.special.cython_special', 'sklearn.utils._typedefs', 'sklearn.metrics._pairwise_distances_reduction',
     'sklearn.metrics', 'sentence_clustering', 'streaming', 'sounddevice',
+    'wx_runtime', 'wx_models', 'wx_audio', 'wx_recovery', 'wx_speakers', 'wx_outputs',
 ]
 
 # macOS (Apple Silicon): mlx-whisper runs Whisper on the Apple GPU; MLX ships a Metal library (mlx.metallib) and

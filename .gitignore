@@ -4,3 +4,14 @@ dist/
 models/
 zips/
 __pycache__/
+
+# T00: secrets, local runtime state and generated artifacts
+.env
+.env.*
+!.env.example
+**/runtime/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+test_audio/benchmark/tools/

@@ -1,0 +1,17 @@
+{
+  "sources": {
+    "jfk.flac": "https://raw.githubusercontent.com/openai/whisper/main/tests/jfk.flac",
+    "vosk_test.wav": "https://raw.githubusercontent.com/alphacep/vosk-api/master/python/example/test.wav",
+    "nl_radio_interview.wav": "Existing project test_audio/nl_radio_interview.wav"
+  },
+  "gpu": "NVIDIA GeForce GTX 1650 (4096 MiB)",
+  "settings": {
+    "model": "whisper-large-v3",
+    "diarize": true,
+    "language": "auto",
+    "slots": 1
+  },
+  "timing": "Warm server, sequential uploads; end-to-end includes upload, queue, processing and polling (250ms interval). Server startup excluded. Final pass performed after unit tests finished.",
+  "validation": "15 server tests passed; all three audio jobs completed.",
+  "fix": "Initialize scipy.linalg on the main worker thread on Windows to avoid the reproduced native import hang during alignment."
+}

@@ -1,5 +1,8 @@
 # Transcription Engine (whisperx.exe)
 
+Python multi-user API example (live transcription, queued final transcription and local LLM):
+[বাংলা setup ও AdonisJS integration নির্দেশনা](PYTHON_SERVER.md).
+
 One standalone program (PyInstaller, one folder) that does what the WhisperX command line does: transcription,
 word alignment and speakers, in one run, for files and live. Users need no Python, no CUDA Toolkit and no Hugging
 Face token: every model is loaded from a models folder, nothing is ever downloaded.
@@ -26,7 +29,13 @@ New here? See [QUICKSTART.md](QUICKSTART.md) for the commands in order.
 ```
 Transcription Engine/
 ├── src/                        source of whisperx.exe
-│   ├── whisperx_cli.py           entry point: command line, transcription, alignment, speakers, output
+│   ├── whisperx_cli.py           entry point: command line, final pipeline, live mode
+│   ├── wx_runtime.py             environment, exit codes, stdout/stderr protocol (fail, info, progress)
+│   ├── wx_models.py              Whisper model lookup, MLX check, faster-whisper / mlx-whisper loading
+│   ├── wx_audio.py               audio decode and .wav save
+│   ├── wx_recovery.py            transcription with recovery of missed speech
+│   ├── wx_speakers.py            word alignment, speaker labels, model preloading
+│   ├── wx_outputs.py             segments, json/txt/srt/vtt output, result dict
 │   ├── streaming.py              live audio: stdin / microphone input, utterance detection
 │   └── sentence_clustering.py    speaker clustering
 ├── scripts/                    developer tools (run from any folder)

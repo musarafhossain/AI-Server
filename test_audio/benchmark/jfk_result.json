@@ -1,0 +1,160 @@
+{
+  "id": "410f037be97f44b29f342f000bb96ec4",
+  "kind": "transcription",
+  "status": "completed",
+  "queue_position": null,
+  "result": {
+    "language": "en",
+    "model": "whisper-large-v3",
+    "device": "cuda",
+    "duration": 11.0,
+    "speakers": [
+      "SPEAKER_00"
+    ],
+    "segments": [
+      {
+        "speaker": "SPEAKER_00",
+        "start": 0.421,
+        "end": 10.28,
+        "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+        "words": [
+          {
+            "word": "And",
+            "start": 0.421,
+            "end": 0.541,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "so,",
+            "start": 0.641,
+            "end": 0.962,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "my",
+            "start": 1.022,
+            "end": 1.242,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "fellow",
+            "start": 1.323,
+            "end": 1.643,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "Americans,",
+            "start": 1.703,
+            "end": 3.547,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "ask",
+            "start": 3.567,
+            "end": 3.787,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "not",
+            "start": 4.028,
+            "end": 4.348,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "what",
+            "start": 5.411,
+            "end": 5.611,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "your",
+            "start": 5.651,
+            "end": 5.851,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "country",
+            "start": 5.952,
+            "end": 6.412,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "can",
+            "start": 6.493,
+            "end": 6.673,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "do",
+            "start": 6.693,
+            "end": 6.893,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "for",
+            "start": 6.974,
+            "end": 7.114,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "you,",
+            "start": 7.154,
+            "end": 7.455,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "ask",
+            "start": 8.396,
+            "end": 8.577,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "what",
+            "start": 8.637,
+            "end": 8.817,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "you",
+            "start": 8.897,
+            "end": 9.138,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "can",
+            "start": 9.238,
+            "end": 9.398,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "do",
+            "start": 9.438,
+            "end": 9.619,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "for",
+            "start": 9.699,
+            "end": 9.819,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "your",
+            "start": 9.859,
+            "end": 10.019,
+            "speaker": "SPEAKER_00"
+          },
+          {
+            "word": "country.",
+            "start": 10.08,
+            "end": 10.28,
+            "speaker": "SPEAKER_00"
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "created": 1796292854.041059,
+  "updated": 1796292861.7598777
+}

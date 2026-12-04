@@ -1,0 +1,81 @@
+[
+  {
+    "file": "jfk.flac",
+    "job_id": "410f037be97f44b29f342f000bb96ec4",
+    "status": "completed",
+    "audio_seconds": 11.0,
+    "end_to_end_seconds": 7.979,
+    "upload_seconds": 0.044,
+    "queue_seconds": 0.23,
+    "processing_seconds": 7.489,
+    "realtime_factor": 0.725,
+    "model": "whisper-large-v3",
+    "device": "cuda",
+    "language": "en",
+    "diarize": true,
+    "speakers": [
+      "SPEAKER_00"
+    ],
+    "error": null,
+    "server_status_before": {
+      "slots": 1,
+      "jobs": {
+        "cancelled": 2,
+        "completed": 7
+      }
+    }
+  },
+  {
+    "file": "vosk_test.wav",
+    "job_id": "93f0aa5a59e54afa8dea377544c211e1",
+    "status": "completed",
+    "audio_seconds": 8.308,
+    "end_to_end_seconds": 7.05,
+    "upload_seconds": 0.046,
+    "queue_seconds": 0.243,
+    "processing_seconds": 6.776,
+    "realtime_factor": 0.849,
+    "model": "whisper-large-v3",
+    "device": "cuda",
+    "language": "en",
+    "diarize": true,
+    "speakers": [
+      "SPEAKER_00"
+    ],
+    "error": null,
+    "server_status_before": {
+      "slots": 1,
+      "jobs": {
+        "cancelled": 2,
+        "completed": 8
+      }
+    }
+  },
+  {
+    "file": "nl_radio_interview.wav",
+    "job_id": "0be38fdf685b4600a1ebba93efce6047",
+    "status": "completed",
+    "audio_seconds": 52.262,
+    "end_to_end_seconds": 32.907,
+    "upload_seconds": 0.056,
+    "queue_seconds": 0.17,
+    "processing_seconds": 32.616,
+    "realtime_factor": 0.63,
+    "model": "whisper-large-v3",
+    "device": "cuda",
+    "language": "nl",
+    "diarize": true,
+    "speakers": [
+      "SPEAKER_00",
+      "SPEAKER_01"
+    ],
+    "error": null,
+    "server_status_before": {
+      "slots": 1,
+      "jobs": {
+        "cancelled": 2,
+        "completed": 9
+      }
+    }
+  }
+]

@@ -1,0 +1,82 @@
+{
+  "initial_server_status": {
+    "slots": 1,
+    "jobs": {
+      "cancelled": 2,
+      "completed": 14
+    }
+  },
+  "timing": "Sequential upload to final WebSocket result; server startup excluded; no job GET polling.",
+  "results": [
+    {
+      "file": "jfk.flac",
+      "job_id": "3aac4b05051f412a9215e5d5893279c5",
+      "status": "completed",
+      "audio_seconds": 11.0,
+      "end_to_end_seconds": 19.582,
+      "upload_seconds": 0.021,
+      "model": "whisper-large-v3",
+      "device": "cuda",
+      "language": "en",
+      "speakers": [
+        "SPEAKER_00"
+      ],
+      "diarize": true,
+      "progress_events": 7,
+      "stages": [
+        "final",
+        "align",
+        "speakers"
+      ],
+      "realtime_factor": 1.78,
+      "error": null
+    },
+    {
+      "file": "vosk_test.wav",
+      "job_id": "28a13ad91940402b8526bbe9c81739ff",
+      "status": "completed",
+      "audio_seconds": 8.308,
+      "end_to_end_seconds": 6.839,
+      "upload_seconds": 0.014,
+      "model": "whisper-large-v3",
+      "device": "cuda",
+      "language": "en",
+      "speakers": [
+        "SPEAKER_00"
+      ],
+      "diarize": true,
+      "progress_events": 8,
+      "stages": [
+        "final",
+        "align",
+        "speakers"
+      ],
+      "realtime_factor": 0.823,
+      "error": null
+    },
+    {
+      "file": "nl_radio_interview.wav",
+      "job_id": "6ae95a3e52994663aa2915e736505dc0",
+      "status": "completed",
+      "audio_seconds": 52.262,
+      "end_to_end_seconds": 36.174,
+      "upload_seconds": 0.018,
+      "model": "whisper-large-v3",
+      "device": "cuda",
+      "language": "nl",
+      "speakers": [
+        "SPEAKER_00",
+        "SPEAKER_01"
+      ],
+      "diarize": true,
+      "progress_events": 47,
+      "stages": [
+        "final",
+        "align",
+        "speakers"
+      ],
+      "realtime_factor": 0.692,
+      "error": null
+    }
+  ]
+}

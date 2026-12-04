@@ -1,0 +1,135 @@
+[
+  {
+    "elapsed_seconds": 0.023,
+    "type": "status",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "queued",
+    "queue_position": 1,
+    "result": null,
+    "error": null,
+    "progress": null
+  },
+  {
+    "elapsed_seconds": 0.282,
+    "type": "status",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "queue_position": null,
+    "result": null,
+    "error": null,
+    "progress": null
+  },
+  {
+    "elapsed_seconds": 0.311,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "final",
+    "value": 0
+  },
+  {
+    "elapsed_seconds": 5.139,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "final",
+    "value": 21
+  },
+  {
+    "elapsed_seconds": 5.139,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "final",
+    "value": 55
+  },
+  {
+    "elapsed_seconds": 5.168,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "align",
+    "value": 62
+  },
+  {
+    "elapsed_seconds": 6.425,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "align",
+    "value": 80
+  },
+  {
+    "elapsed_seconds": 6.719,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "speakers",
+    "value": 86
+  },
+  {
+    "elapsed_seconds": 6.762,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "speakers",
+    "value": 92
+  },
+  {
+    "elapsed_seconds": 6.813,
+    "type": "progress",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "running",
+    "stage": "speakers",
+    "value": 98
+  },
+  {
+    "elapsed_seconds": 6.839,
+    "type": "done",
+    "job_id": "28a13ad91940402b8526bbe9c81739ff",
+    "status": "completed",
+    "queue_position": null,
+    "result": {
+      "language": "en",
+      "model": "whisper-large-v3",
+      "device": "cuda",
+      "duration": 8.308,
+      "speakers": [
+        "SPEAKER_00"
+      ],
+      "segments": [
+        {
+          "speaker": "SPEAKER_00",
+          "start": 0.945,
+          "end": 6.884,
+          "text": "1-0-0-0-1 90210 01803",
+          "words": [
+            {
+              "word": "1-0-0-0-1",
+              "start": 0.945,
+              "end": 1.207,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "90210",
+              "start": 3.986,
+              "end": 4.313,
+              "speaker": "SPEAKER_00"
+            },
+            {
+              "word": "01803",
+              "start": 6.761,
+              "end": 6.884,
+              "speaker": "SPEAKER_00"
+            }
+          ]
+        }
+      ]
+    },
+    "error": null,
+    "progress": {
+      "stage": "complete",
+      "value": 100
+    }
+  }
+]
