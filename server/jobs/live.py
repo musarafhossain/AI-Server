@@ -3,12 +3,19 @@ import json
 import time
 
 
+BYTES_PER_SEC = 32000        # 16 kHz mono s16le
+MAX_FRAME_BYTES = 65536
+MAX_BURST_SEC = 2            # how far a client may run ahead of real time
+AUDIO_QUEUE_FRAMES = 8
+EMIT_TIMEOUT_SEC = 15
+
+
 class LiveSession:
     """Bounded PCM bridge. The client starts recording only after engine readiness."""
     def __init__(self, websocket, settings):
         self.ws = websocket
         self.settings = settings
-        self.audio = asyncio.Queue(maxsize=8)
+        self.audio = asyncio.Queue(maxsize=AUDIO_QUEUE_FRAMES)
         self.ready = False
         self.started = None
         self.disconnected = asyncio.Event()
@@ -17,7 +24,7 @@ class LiveSession:
 
     async def emit(self, event):
         async with self.send_lock:
-            await asyncio.wait_for(self.ws.send_json(event), 15)
+            await asyncio.wait_for(self.ws.send_json(event), EMIT_TIMEOUT_SEC)
 
     async def receive(self):
         size = 0
@@ -30,12 +37,12 @@ class LiveSession:
                 chunk = message['bytes']
                 if not self.ready or ended:
                     raise ValueError('Send PCM only after ready and before end')
-                if not chunk or len(chunk) % 2 or len(chunk) > 65536:
-                    raise ValueError('PCM frames must contain 2..65536 bytes, in complete s16le samples')
+                if not chunk or len(chunk) % 2 or len(chunk) > MAX_FRAME_BYTES:
+                    raise ValueError(f'PCM frames must contain 2..{MAX_FRAME_BYTES} bytes, in complete s16le samples')
                 size += len(chunk)
-                if size > (time.monotonic() - self.started + 2) * 32000:
+                if size > (time.monotonic() - self.started + MAX_BURST_SEC) * BYTES_PER_SEC:
                     raise ValueError('Send PCM at real-time speed; maximum burst is two seconds')
-                if size > self.settings.live_seconds * 32000 or time.monotonic() - self.started > self.settings.live_seconds:
+                if size > self.settings.live_seconds * BYTES_PER_SEC or time.monotonic() - self.started > self.settings.live_seconds:
                     raise ValueError('Live duration limit reached; end the session and start another')
                 await self.audio.put(chunk)
             else:

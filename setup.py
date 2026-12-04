@@ -16,7 +16,6 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-from server.catalog import LLM_MODELS
 
 
 def platform_name():
@@ -173,39 +172,13 @@ def update_llm(args):
     data = args.data_dir.resolve()
     with FileLock(str(data / 'setup.lock'), timeout=0), FileLock(str(data / 'server.lock'), timeout=0):
         settings = Settings.model_validate_json((data / 'config.json').read_text(encoding='utf-8'))
-        if settings.llm_provider == 'ollama':
-            import httpx
-            with httpx.Client(base_url=settings.ollama_url, timeout=7200, trust_env=False) as client:
-                response = client.post('/api/pull', json={'model': settings.llm_model, 'stream': False})
-                response.raise_for_status()
-                if response.json().get('error'):
-                    raise RuntimeError(response.json()['error'])
-            print(f'Ollama model refreshed: {settings.llm_model}')
-            return
-        model = LLM_MODELS.get(settings.llm_model)
-        if model is None:
-            raise ValueError('Updating GGUF requires a model from the configured catalog')
-        target = settings.llm_path or data / 'llm' / model.filename
-        candidate = target.with_name(target.name + '.update-' + uuid.uuid4().hex)
-        try:
-            download(model.url, candidate, force=True)
-            with candidate.open('rb') as source:
-                if source.read(4) != b'GGUF' or candidate.stat().st_size != model.size:
-                    raise RuntimeError('Downloaded GGUF does not match catalog size/header; original model preserved')
-            backup = target.with_name(target.name + '.backup-' + uuid.uuid4().hex)
-            if target.exists():
-                target.rename(backup)
-            try:
-                candidate.rename(target)
-            except BaseException:
-                if backup.exists():
-                    backup.rename(target)
-                raise
-            print(f'GGUF model refreshed: {target}')
-            if backup.exists():
-                print(f'Previous model backup: {backup}')
-        finally:
-            candidate.unlink(missing_ok=True)
+        import httpx
+        with httpx.Client(base_url=settings.ollama_url, timeout=7200, trust_env=False) as client:
+            response = client.post('/api/pull', json={'model': settings.llm_model, 'stream': False})
+            response.raise_for_status()
+            if response.json().get('error'):
+                raise RuntimeError(response.json()['error'])
+        print(f'Ollama model refreshed: {settings.llm_model}')
 
 
 def prepare_worker(name):
@@ -237,13 +210,6 @@ def provision(args):
     with FileLock(str(data / 'setup.lock'), timeout=0), FileLock(str(data / 'server.lock'), timeout=0):
         name = platform_name()
         worker_python = prepare_worker(name)
-        backend = args.llm_backend
-        if backend == 'auto':
-            backend = 'metal' if name == 'macos-arm64' else 'cpu'
-        if args.llm_provider == 'llama_cpp' and backend == 'metal' and name != 'macos-arm64':
-            raise ValueError('Metal requires an Apple Silicon Mac')
-        if not args.skip_llm and args.llm_provider == 'llama_cpp':
-            install_llama(backend)
         exe = prepare_engine(data, name, args.engine_sha256)
         models = data / 'models'
         for model in {args.final_model, args.live_model}:
@@ -266,17 +232,20 @@ def provision(args):
         subprocess.run([str(exe), '--model_dir', str(models), '--list_models'], check=True, timeout=120)
         config_path = data / 'config.json'
         previous = json.loads(config_path.read_text()) if config_path.exists() else {}
+        if previous.get('llm_provider') == 'llama_cpp':
+            if args.llm_model is None:
+                raise ValueError("Existing config uses the removed llama_cpp provider; pass --llm-model with an "
+                                 "Ollama tag (e.g. gemma3:4b). Existing GGUF files are left untouched.")
+            previous = {**previous, 'llm_provider': 'ollama'}
+        llm_model = args.llm_model or previous.get('llm_model', 'gemma3:4b')
         settings = Settings(**{**previous, 'data_dir': data, 'engine': exe, 'models': models,
                                **({'worker_python': worker_python, 'preload_models': True} if worker_python else {}),
                                'api_key': previous.get('api_key', secrets.token_urlsafe(48)),
                                'final_model': f'whisper-{args.final_model}', 'live_model': f'whisper-{args.live_model}',
-                               'llm_model': args.llm_model,
-                               'llm_provider': args.llm_provider,
-                               'ollama_url': args.ollama_url or previous.get('ollama_url', 'http://127.0.0.1:11434'),
-                               'llm_path': (data / 'llm' / LLM_MODELS[args.llm_model].filename
-                                            if args.llm_provider == 'llama_cpp' else None),
-                               'llm_gpu_layers': 0 if backend == 'cpu' else -1})
-        if not args.skip_llm and args.llm_provider == 'ollama':
+                               'llm_model': llm_model,
+                               'llm_provider': 'ollama',
+                               'ollama_url': args.ollama_url or previous.get('ollama_url', 'http://127.0.0.1:11434')})
+        if not args.skip_llm:
             import httpx
             print(f'Preparing Ollama model {settings.llm_model}; Ollama must be running', flush=True)
             with httpx.Client(base_url=settings.ollama_url, timeout=7200, trust_env=False) as client:
@@ -284,13 +253,6 @@ def provision(args):
                 response.raise_for_status()
                 if response.json().get('error'):
                     raise RuntimeError(response.json()['error'])
-        elif not args.skip_llm:
-            model = LLM_MODELS[args.llm_model]
-            print(f'Preparing local GGUF model {model.filename}', flush=True)
-            download(model.url, settings.llm_path)
-            with settings.llm_path.open('rb') as source:
-                if source.read(4) != b'GGUF' or settings.llm_path.stat().st_size != model.size:
-                    raise RuntimeError('GGUF size/header mismatch; remove the incomplete file and retry setup')
         temporary = config_path.with_suffix('.tmp')
         temporary.write_text(settings.model_dump_json(indent=2), encoding='utf-8')
         if os.name != 'nt':
@@ -298,27 +260,6 @@ def provision(args):
         temporary.replace(config_path)
         print(f'Ready. Private API key and settings: {config_path}')
         print('Run: .venv Python -> run.py (see PYTHON_SERVER.md in repository root)')
-
-
-def install_llama(backend):
-    """Build the Python llama.cpp binding for the explicitly selected hardware backend."""
-    from importlib.metadata import PackageNotFoundError, version
-    marker = Path(sys.prefix) / '.llama-backend'
-    try:
-        version('llama-cpp-python')
-        if marker.exists() and marker.read_text() == backend:
-            return
-    except PackageNotFoundError:
-        pass
-    flags = {'metal': '-DGGML_METAL=ON -DGGML_CUDA=OFF',
-             'cuda': '-DGGML_CUDA=ON -DGGML_METAL=OFF',
-             'cpu': '-DGGML_CUDA=OFF -DGGML_METAL=OFF'}
-    environment = {**os.environ, 'CMAKE_ARGS': flags[backend]}
-    print(f'Installing llama-cpp-python ({backend}); a native C/C++ compiler is required', flush=True)
-    subprocess.run([sys.executable, '-m', 'pip', 'install', '--upgrade', '--force-reinstall',
-                    '--no-cache-dir', '--no-binary=llama-cpp-python', '-r', str(ROOT / 'requirements-llm.txt')],
-                   env=environment, check=True)
-    marker.write_text(backend)
 
 
 def main():
@@ -329,20 +270,15 @@ def main():
     parser.add_argument('--update-llm', action='store_true', help='Refresh only the configured LLM model; stop the server first')
     parser.add_argument('--final-model', choices=['tiny', 'base', 'small', 'medium', 'large-v3', 'large-v3-turbo'], default='large-v3')
     parser.add_argument('--live-model', choices=['tiny', 'base', 'small', 'medium', 'large-v3', 'large-v3-turbo'], default='large-v3-turbo')
-    parser.add_argument('--llm-provider', choices=['ollama', 'llama_cpp'], default='ollama')
-    parser.add_argument('--llm-model', help='Ollama model tag, or GGUF catalog ID for llama_cpp')
+    parser.add_argument('--llm-provider', choices=['ollama'], default='ollama', help='Ollama is the only LLM provider')
+    parser.add_argument('--llm-model', help='Ollama model tag; default keeps the configured tag, else gemma3:4b')
     parser.add_argument('--ollama-url', help='Local Ollama URL; default http://127.0.0.1:11434')
-    parser.add_argument('--llm-backend', choices=['auto', 'metal', 'cuda', 'cpu'], default='auto',
-                        help='auto: Metal on Apple Silicon, CPU elsewhere; CUDA requires CUDA Toolkit')
     parser.add_argument('--align-repo', action='append', default=[], metavar='LANG=HF_REPO')
     parser.add_argument('--skip-llm', action='store_true', help='Skip LLM provisioning; requires an already prepared provider/model')
     parser.add_argument('--in-venv', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.update_engine and args.update_llm:
         parser.error('Run --update-engine and --update-llm separately')
-    args.llm_model = args.llm_model or ('gemma3:4b' if args.llm_provider == 'ollama' else 'gemma-3-4b')
-    if args.llm_provider == 'llama_cpp' and args.llm_model not in LLM_MODELS:
-        parser.error('llama_cpp model must be one of: ' + ', '.join(LLM_MODELS))
     if sys.version_info < (3, 11):
         parser.error('Python 3.11 or newer is required')
     if not args.in_venv:

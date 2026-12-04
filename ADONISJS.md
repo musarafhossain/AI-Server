@@ -95,7 +95,7 @@ Frontend (Ilvi UI / Web / Mobile)
 AdonisJS Backend (auth, DB persistence, rate limits, WS bridge)
    │  HTTP + WS /v1/jobs/{id}/events or /v1/live (X-API-Key + X-User-ID)
    ▼
-Python AI Server (WhisperX transcription, live ASR, Ollama/llama.cpp)
+Python AI Server (WhisperX transcription, live ASR, Ollama)
 ```
 
 - **Frontend** never talks directly to the Python AI server and never sees `INFERENCE_API_KEY`.

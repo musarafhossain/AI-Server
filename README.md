@@ -45,17 +45,7 @@ On Windows, replace `python3` with `python`.
 
 You can pass any model tag supported by your Ollama installation with `--llm-model`. Use `--ollama-url` if Ollama listens at a different local address.
 
-Optional: to run GGUF files directly through llama.cpp instead of Ollama:
-
-```bash
-python3 setup.py --llm-provider llama_cpp --llm-model gemma-3-4b
-```
-
-Only the optional `llama_cpp` provider requires a native C/C++ compiler: Xcode Command Line Tools on macOS, GCC/G++ or Clang on Linux, or Visual Studio C++ Build Tools on Windows. It defaults to Metal on Apple Silicon and CPU elsewhere. For CUDA, install the CUDA Toolkit and add `--llm-backend cuda`; for CPU, use `--llm-backend cpu`. These build flags do not control Ollama.
-
-GGUF catalog choices: `gemma-3-4b`, `qwen-1.5b`, `qwen-3b`, `qwen-7b`, `llama-1b`.
-
-To switch an existing GGUF setup to Ollama, stop the server, start Ollama, then run `python3 setup.py --llm-provider ollama --llm-model gemma3:4b`. Your API key and completed Whisper downloads are preserved. Existing GGUF configurations remain usable until you switch providers.
+Ollama is the only LLM provider. The in-process llama.cpp provider was removed: a `runtime/config.json` with `llm_provider: "llama_cpp"` is rejected at startup with a migration message, and leftover `llm_path`/`llm_gpu_layers` keys are ignored with a warning. To migrate, stop the server, start Ollama, then run `python3 setup.py --llm-model gemma3:4b` (or any Ollama tag). Your API key and Whisper downloads are preserved; existing GGUF files are never deleted and may be removed manually.
 
 Setup saves the server configuration and generated API key in `runtime/config.json`. Keep this file private. Completed engine and model downloads are reused when you run setup again. Stop the server before rerunning setup.
 
@@ -138,7 +128,7 @@ Stop the server first, then run from this project root:
 If the virtual environment is already activated, you can use `python setup.py --update-engine` on either platform. For a custom runtime add `--data-dir /path/to/runtime`.
 Every invocation downloads the engine again from your platform's release URL. It validates the ZIP, bundled speaker model and `--list_models` command before replacing the engine. Models, API key, configuration and queued jobs are preserved. The previous engine is kept in the printed `runtime/engine-backup-*` folder. Restart the server and test a real transcription after updating. To roll back, stop the server, move the new `runtime/engine` aside and rename the printed backup folder to `runtime/engine`.
 
-To change processing concurrency, edit `slots` in `runtime/config.json` while the server is stopped, then restart. Start with the default of `1` and increase only after checking memory usage and performance. Run one server process per runtime folder; do not add multiple Uvicorn workers.
+To change processing concurrency, edit `runtime/config.json` while the server is stopped, then restart. `slots` limits concurrent Whisper jobs (live sessions and file transcriptions); `llm_slots` is a separate pool for chat and notes jobs, so an LLM request does not wait behind a long live session. Set `llm_slots` to `0` to share the Whisper slots as before. When the persistent Whisper worker is running (any mode except low-VRAM), live sessions no longer take a `slots` slot: up to `live_sessions` (default `4`) run at once and the worker decodes them round-robin, slipping live partials in between file transcriptions and finals. Partials arrive less often as more sessions join (about every 0.75 s × active sessions). On Apple Silicon (MLX) a running final can only yield between its stages, so live partials may pause for a few seconds while a long file transcribes. In low-VRAM mode live sessions share `slots` as before. Start with the defaults of `1` and increase only after checking memory usage and performance; for more than one parallel Ollama request also set `OLLAMA_NUM_PARALLEL`. Run one server process per runtime folder; do not add multiple Uvicorn workers.
 
 ## 6. Update the LLM model
 

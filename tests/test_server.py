@@ -4,16 +4,17 @@ import sys
 import tempfile
 import time
 import unittest
+import uuid
 import zipfile
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from server.adapters import WhisperEngine
+from server.adapters.whisper import WhisperEngine
 from server.api import create_app
 from server.config import Settings
-from server.service import InferenceService
-from server.store import CapacityError, JobStore
+from server.jobs import InferenceService
+from server.jobs import CapacityError, JobStore
 from setup import extract_zip
 
 
@@ -37,6 +38,7 @@ class FixtureLLM:
 
 
 def configuration(root, **kwargs):
+    kwargs.setdefault('resource_vram_probe', False)   # hermetic: never shell out to nvidia-smi in tests
     return Settings(data_dir=root, api_key=KEY, engine=Path(sys.executable), models=root,
                     min_free_bytes=0, **kwargs)
 
@@ -76,6 +78,19 @@ class StoreTests(unittest.TestCase):
                 claimed = list(pool.map(lambda _: store.claim()['id'], range(30)))
             self.assertEqual(set(claimed), ids)
             self.assertEqual(len(claimed), len(set(claimed)))
+
+    def test_claim_by_kind_and_queue_position_per_pool(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = JobStore(Path(temp) / 'queue.db', groups=[('transcription', 'live'), ('llm', 'notes')])
+            whisper = store.submit('a', 'transcription', {})
+            chat = store.submit('a', 'llm', {})
+            notes = store.submit('a', 'notes', {})
+            self.assertEqual(store.get(notes, 'a')['queue_position'], 2)
+            self.assertEqual(store.claim(('llm', 'notes'))['id'], chat)
+            self.assertEqual(store.get(notes, 'a')['queue_position'], 1)
+            self.assertIsNone(store.claim(('live',)))
+            self.assertEqual(store.claim(('transcription', 'live'))['id'], whisper)
+            self.assertEqual(store.claim()['id'], notes)
 
     def test_archive_traversal_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -188,6 +203,10 @@ class APITests(unittest.TestCase):
             self.assertEqual(response.status_code, 429)
             self.assertEqual(response.headers['Retry-After'], '10')
 
+    def test_status_reports_pools(self):
+        body = self.client.get('/v1/status', headers=HEADERS).json()
+        self.assertEqual((body['slots'], body['llm_slots'], body['live_sessions']), (1, 1, 4))
+
     def test_live_waits_for_slot_and_rejects_early_audio(self):
         with self.client.websocket_connect('/v1/live', headers=HEADERS) as first:
             first.receive_json()
@@ -210,10 +229,12 @@ class APITests(unittest.TestCase):
         response = self.client.post('/v1/llm/chat', headers=HEADERS, content=b'x' * (128 * 1024 + 1))
         self.assertEqual(response.status_code, 413)
 
-    def test_notes_catalog_and_transcription_cpu_retry(self):
+    def test_notes_models_and_transcription_cpu_retry(self):
         models = self.client.get('/v1/models', headers=HEADERS).json()
-        self.assertEqual(len(models['llm']), 5)
-        self.assertEqual(models['llm'][0]['id'], 'gemma-3-4b')
+        # T13A: Ollama-only; the configured tag is reported unchanged, without a GGUF catalog.
+        self.assertEqual((models['provider'], models['selected_model']), ('ollama', 'gemma3:4b'))
+        self.assertEqual(models['llm'], [{'id': 'gemma3:4b', 'provider': 'ollama', 'selected': True,
+                                          'installed': None}])
         response = self.client.post('/v1/llm/notes', headers=HEADERS,
                                     json={'transcript': 'SPEAKER_00: hello', 'language': 'nl'})
         self.assertEqual(response.status_code, 202)
@@ -277,6 +298,32 @@ class SchedulingTests(unittest.IsolatedAsyncioTestCase):
                 cleanup.cancel()
                 await asyncio.gather(cleanup, return_exceptions=True)
 
+    async def test_llm_error_code_is_persisted_and_provider_managed_model_registered(self):
+        """T13A: structured Ollama errors fail the job with their code; Ollama residency is provider_managed."""
+        from server.adapters.llm.errors import LLMError
+
+        class Adapter:
+            provider_managed = True
+
+            async def chat(self, payload):
+                raise LLMError('llm_model_missing', 'model gemma3:4b is not installed in Ollama')
+
+        with tempfile.TemporaryDirectory() as temp:
+            adapter = Adapter()
+            service = InferenceService(configuration(Path(temp)), adapter, adapter)
+            job = service.store.submit('a', 'llm', {})
+            await service.start()
+            try:
+                async with asyncio.timeout(5):
+                    while service.store.get(job, 'a')['status'] not in ('completed', 'failed'):
+                        await asyncio.sleep(.02)
+                result = service.store.get(job, 'a')
+                self.assertEqual(result['status'], 'failed')
+                self.assertTrue(result['error'].startswith('llm_model_missing: '), result['error'])
+                self.assertEqual(service.model_status()['models']['llm']['state'], 'provider_managed')
+            finally:
+                await service.stop()
+
     async def test_shared_concurrency_and_restart(self):
         class Adapter:
             active = 0
@@ -293,7 +340,7 @@ class SchedulingTests(unittest.IsolatedAsyncioTestCase):
                 return await self.chat(payload)
 
         with tempfile.TemporaryDirectory() as temp:
-            config = configuration(Path(temp), slots=2)
+            config = configuration(Path(temp), slots=2, llm_slots=0)  # Legacy single shared pool.
             adapter = Adapter()
             service = InferenceService(config, adapter, adapter)
             ids = [service.store.submit('a', 'llm' if i % 2 else 'transcription', {}) for i in range(20)]
@@ -308,6 +355,93 @@ class SchedulingTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 await service.stop()
 
+    async def test_llm_runs_while_whisper_slot_is_busy(self):
+        class Adapter:
+            release = None
+
+            async def transcribe(self, folder, payload):
+                await self.release.wait()
+                return {'ok': 'whisper'}
+
+            async def chat(self, payload):
+                return {'ok': 'llm'}
+
+            async def notes(self, payload):
+                return {'markdown': '# Notes'}
+
+        with tempfile.TemporaryDirectory() as temp:
+            config = configuration(Path(temp), slots=1, llm_slots=1)
+            adapter = Adapter()
+            adapter.release = asyncio.Event()
+            service = InferenceService(config, adapter, adapter)
+            long_job = service.store.submit('a', 'transcription', {})
+            queued_whisper = service.store.submit('a', 'transcription', {})
+            chat = service.store.submit('a', 'llm', {})
+            notes = service.store.submit('a', 'notes', {})
+            self.assertEqual(service.store.get(chat, 'a')['queue_position'], 1)
+            await service.start()
+            try:
+                async with asyncio.timeout(5):
+                    while service.store.get(notes, 'a')['status'] != 'completed':
+                        await asyncio.sleep(.02)
+                self.assertEqual(service.store.get(chat, 'a')['result'], {'ok': 'llm'})
+                self.assertEqual(service.store.get(long_job, 'a')['status'], 'running')
+                self.assertEqual(service.store.get(queued_whisper, 'a')['queue_position'], 1)
+                adapter.release.set()
+                async with asyncio.timeout(5):
+                    while service.store.get(queued_whisper, 'a')['status'] != 'completed':
+                        await asyncio.sleep(.02)
+            finally:
+                adapter.release.set()
+                await service.stop()
+
+
+    async def test_multiplexed_live_sessions_do_not_hold_the_file_slot(self):
+        class Adapter:
+            supports_multiplex = True
+
+            async def transcribe(self, folder, payload):
+                return {'ok': 'file'}
+
+        class Session:
+            def __init__(self):
+                self.release, self.finished = asyncio.Event(), asyncio.Event()
+
+            async def process(self, engine, folder, payload):
+                await self.release.wait()
+                return {'ok': 'live'}
+
+            async def emit(self, event):
+                pass
+
+        with tempfile.TemporaryDirectory() as temp:
+            config = configuration(Path(temp), slots=1, llm_slots=1, live_sessions=2)
+            service = InferenceService(config, Adapter(), FixtureLLM())
+            await service.start()  # recover() cancels stale live jobs, so submit afterwards.
+            try:
+                sessions = {}
+                for _ in range(3):
+                    job_id = uuid.uuid4().hex
+                    sessions[job_id] = service.sessions[job_id] = Session()
+                    service.store.submit('a', 'live', {}, job_id)
+                async with asyncio.timeout(5):
+                    while sum(service.store.get(i, 'a')['status'] == 'running' for i in sessions) < 2:
+                        await asyncio.sleep(.02)
+                file_job = service.store.submit('a', 'transcription', {})
+                self.assertIn((('live',), 2), service.pools)
+                async with asyncio.timeout(5):
+                    while service.store.get(file_job, 'a')['status'] != 'completed':
+                        await asyncio.sleep(.02)
+                states = [service.store.get(i, 'a') for i in sessions]
+                self.assertEqual([s['status'] for s in states], ['running', 'running', 'queued'])
+                self.assertEqual(states[2]['queue_position'], 1)
+                for session in sessions.values():
+                    session.release.set()
+                async with asyncio.timeout(5):
+                    while any(service.store.get(i, 'a')['status'] != 'completed' for i in sessions):
+                        await asyncio.sleep(.02)
+            finally:
+                await service.stop()
 
 if __name__ == '__main__':
     unittest.main()

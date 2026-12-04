@@ -7,9 +7,10 @@ from unittest.mock import patch
 
 import httpx
 
-from server.adapters import LocalLlama, Ollama, WhisperEngine, create_language_model
+from server.adapters.llm import Ollama, create_language_model
+from server.adapters.whisper import WhisperEngine
 from server.config import Settings
-from server.notes import NotesFlow, pack_text
+from server.adapters.llm.notes import NotesFlow, pack_text
 
 
 class FakeModel:
@@ -23,7 +24,7 @@ class FakeModel:
     def reset(self):
         pass
 
-    def create_chat_completion(self, **kwargs):
+    async def create_chat_completion(self, **kwargs):
         self.requests.append(kwargs)
         return {'choices': [{'message': {'role': 'assistant', 'content': 'Evidence. ' * 20},
                              'finish_reason': 'length' if self.truncated else 'stop'}]}
@@ -49,8 +50,8 @@ class NotesTests(unittest.TestCase):
         self.assertTrue(all(len(p.encode('utf-8')) <= 80 for p in parts))
 
     def test_single_pass_and_cutoff_notice(self):
-        result = NotesFlow(FakeModel(truncated=True), 4096, 0).run(
-            {'transcript': 'SPEAKER_00: Hallo', 'language': 'nl', 'max_tokens': 128})
+        result = asyncio.run(NotesFlow(FakeModel(truncated=True), 4096, 0).arun(
+            {'transcript': 'SPEAKER_00: Hallo', 'language': 'nl', 'max_tokens': 128}))
         self.assertEqual(result['mode'], 'single')
         self.assertEqual(result['calls'], 1)
         self.assertTrue(result['cutOff'])
@@ -61,10 +62,10 @@ class NotesTests(unittest.TestCase):
         for language in ('bn', 'বাংলা', 'Hindi', 'ar', 'zh-Hant', 'pt-BR', 'auto'):
             with self.subTest(language=language):
                 model = FakeModel()
-                result = NotesFlow(model, 4096, 0).run({
+                result = asyncio.run(NotesFlow(model, 4096, 0).arun({
                     'transcript': 'SPEAKER_00: Hello.\n' * 400,
                     'language': language, 'max_tokens': 128, 'template': '## Notes',
-                })
+                }))
                 self.assertEqual(result['language'], language)
                 for call in model.requests:
                     text = '\n'.join(m['content'] for m in call['messages'])
@@ -74,9 +75,9 @@ class NotesTests(unittest.TestCase):
 
     def test_hierarchical_reduction_respects_context_and_fresh_history(self):
         model = FakeModel()
-        result = NotesFlow(model, 4096, 0).run(
+        result = asyncio.run(NotesFlow(model, 4096, 0).arun(
             {'transcript': '[00:01] SPEAKER_00: A decision.\n' * 2500,
-             'language': 'en', 'max_tokens': 256, 'template': '## Decisions'})
+             'language': 'en', 'max_tokens': 256, 'template': '## Decisions'}))
         self.assertEqual(result['mode'], 'hierarchical')
         self.assertGreater(result['blocks'], 1)
         self.assertGreater(result['consolidationRounds'], 0)
@@ -87,13 +88,23 @@ class NotesTests(unittest.TestCase):
 
 
 class AdapterTests(unittest.IsolatedAsyncioTestCase):
-    async def test_ollama_default_and_legacy_gguf_selection(self):
+    async def test_ollama_default_and_obsolete_gguf_config_stays_ollama(self):
         settings = Settings(api_key='a'*32, engine=Path('engine'), models=Path('models'))
         self.assertIsInstance(create_language_model(settings), Ollama)
         self.assertEqual(settings.llm_model, 'gemma3:4b')
-        legacy = Settings(api_key='a'*32, engine=Path('engine'), models=Path('models'),
-                          llm_path=Path('model.gguf'), llm_model='gemma-3-4b')
-        self.assertIsInstance(create_language_model(legacy), LocalLlama)
+        # T13A: an old llm_path no longer selects llama.cpp; it is ignored and the model is never swapped.
+        with self.assertLogs('server.config', 'WARNING'):
+            legacy = Settings(api_key='a'*32, engine=Path('engine'), models=Path('models'),
+                              llm_path=Path('model.gguf'), llm_gpu_layers=12, llm_model='gemma-3-4b')
+        self.assertIsInstance(create_language_model(legacy), Ollama)
+        self.assertEqual(legacy.llm_model, 'gemma-3-4b')
+        self.assertEqual(legacy.llm_provider, 'ollama')
+
+    async def test_llama_cpp_provider_is_rejected_with_migration_message(self):
+        from pydantic import ValidationError
+        with self.assertRaises(ValidationError) as caught:
+            Settings(api_key='a'*32, engine=Path('engine'), models=Path('models'), llm_provider='llama_cpp')
+        self.assertIn('ollama', str(caught.exception))
 
     async def test_ollama_chat_and_hierarchical_notes(self):
         settings = Settings(api_key='a'*32, engine=Path('engine'), models=Path('models'), llm_context=4096)
@@ -110,7 +121,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         def client(**kwargs):
             return original(**kwargs, transport=httpx.MockTransport(handle))
 
-        with patch('server.adapters.httpx.AsyncClient', side_effect=client):
+        with patch('server.adapters.llm.model.httpx.AsyncClient', side_effect=client):
             adapter = Ollama(settings)
             result = await adapter.chat({'messages': [{'role': 'user', 'content': 'hello'}],
                                          'max_tokens': 128, 'temperature': .3, 'use_gpu': False})
@@ -137,70 +148,10 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         def client(**kwargs):
             return original(**kwargs, transport=httpx.MockTransport(handle))
 
-        with patch('server.adapters.httpx.AsyncClient', side_effect=client):
+        with patch('server.adapters.llm.model.httpx.AsyncClient', side_effect=client):
             await Ollama(settings).start()
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]['model'], 'gemma3:4b')
         self.assertEqual(requests[0]['messages'], [])
         self.assertEqual(requests[0]['keep_alive'], -1)
         self.assertFalse(requests[0]['stream'])
-
-    async def test_native_abort_retries_cpu_and_cleans_temporary_files(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            model = root / 'model.gguf'
-            model.write_bytes(b'GGUF')
-            settings = Settings(data_dir=root, api_key='a'*32, engine=model, models=root, llm_path=model)
-            attempts = []
-
-            async def spawn(*args, **kwargs):
-                request = json.loads(Path(args[-2]).read_text())
-                attempts.append(request['gpu_layers'])
-                code = -6 if len(attempts) == 1 else 0
-                if code == 0:
-                    Path(args[-1]).write_text(json.dumps({'message': {'content': 'ok'}}))
-
-                class Process:
-                    returncode = code
-
-                    async def wait(self):
-                        return code
-                return Process()
-
-            with patch('server.adapters.asyncio.create_subprocess_exec', side_effect=spawn):
-                result = await LocalLlama(settings).chat({'messages': []})
-            self.assertEqual(attempts, [-1, 0])
-            self.assertEqual(result['message']['content'], 'ok')
-            self.assertEqual(list(root.glob('llm-*')), [])
-
-    async def test_cancellation_terminates_native_process(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            model = root / 'model.gguf'
-            model.write_bytes(b'GGUF')
-            settings = Settings(data_dir=root, api_key='a'*32, engine=model, models=root, llm_path=model)
-            started, stopped = asyncio.Event(), asyncio.Event()
-
-            class Process:
-                returncode = None
-
-                async def wait(self):
-                    started.set()
-                    await stopped.wait()
-                    return self.returncode
-
-                def terminate(self):
-                    self.returncode = -15
-                    stopped.set()
-
-            async def spawn(*args, **kwargs):
-                return Process()
-
-            with patch('server.adapters.asyncio.create_subprocess_exec', side_effect=spawn):
-                task = asyncio.create_task(LocalLlama(settings).chat({}))
-                await started.wait()
-                task.cancel()
-                with self.assertRaises(asyncio.CancelledError):
-                    await task
-            self.assertTrue(stopped.is_set())
-            self.assertEqual(list(root.glob('llm-*')), [])

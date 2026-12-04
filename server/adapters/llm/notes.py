@@ -38,31 +38,37 @@ def pack_text(text, fits):
     return blocks
 
 
+def usage_of(response):
+    """T11: provider-reported token usage of one completion, or None. Never estimated."""
+    usage = response.get('usage') if isinstance(response, dict) else None
+    if isinstance(usage, dict) and isinstance(usage.get('completion_tokens'), int):
+        return {k: usage[k] for k in ('completion_tokens', 'eval_ms', 'load_ms') if usage.get(k) is not None}
+    return None
+
+
 class NotesFlow:
-    def __init__(self, model, context, gpu_layers):
+    def __init__(self, model, context, gpu_layers, stream=None, progress=None):
         self.model = model
+        # T11: receives real phase/count/usage events (dicts); no-op when progress is not tracked.
+        self.progress = progress or (lambda event: None)
+        # T10: receives text of the final user-facing call only (never map/reduce intermediates).
+        self.stream = stream
         self.context = context
         self.gpu_layers = gpu_layers
         self.calls = 0
         self.cut_off = False
-
-    def run(self, request):
-        steps = self._steps(request)
-        response = None
-        try:
-            while True:
-                response = self.model.create_chat_completion(**steps.send(response))
-        except StopIteration as completed:
-            return completed.value
-        finally:
-            steps.close()
 
     async def arun(self, request):
         steps = self._steps(request)
         response = None
         try:
             while True:
-                response = await self.model.create_chat_completion(**steps.send(response))
+                request = steps.send(response)
+                final = request.pop('_final', False)
+                if final and self.stream is not None:
+                    response = await self.model.create_chat_completion(**request, text_stream=self.stream)
+                else:
+                    response = await self.model.create_chat_completion(**request)
         except StopIteration as completed:
             return completed.value
         finally:
@@ -92,27 +98,35 @@ class NotesFlow:
                     {'role': 'user', 'content': f'{instruction}\n\n<evidence>\n{text}\n</evidence>\n{reminder}'}]
 
         def fits(instruction, text):
-            # Reserve for role delimiters and GGUF chat templates. llama.cpp still enforces the exact limit.
+            # Reserve for role delimiters and chat templates. Ollama still enforces the exact context limit.
             count = sum(len(self.model.tokenize(m['content'].encode('utf-8'), add_bos=False))
                         for m in messages(instruction, text))
             return count + max_tokens + 1024 <= self.context
 
-        def complete(instruction, text):
+        def complete(instruction, text, final=False):
             if not fits(instruction, text):
                 raise ValueError('Notes prompt exceeds configured context budget')
             self.model.reset()
             response = yield dict(messages=messages(instruction, text),
-                                 max_tokens=max_tokens, temperature=request.get('temperature', .3), stream=False)
+                                 max_tokens=max_tokens, temperature=request.get('temperature', .3), stream=False,
+                                 _final=final)
             self.calls += 1
+            event = {'calls': {'completed': self.calls, 'total': max(planned[0], self.calls)}}
+            usage = usage_of(response)
+            if usage:
+                event['usage'] = usage
+            self.progress(event)
             choice = response['choices'][0]
             self.cut_off |= choice.get('finish_reason') == 'length'
             return choice['message'].get('content') or ''
 
         transcript = request['transcript']
         rounds, block_count = 0, 1
+        planned = [1]   # calls planned so far; grows only when a consolidation round is really needed
         if fits(task, transcript):
             mode = 'single'
-            markdown = yield from complete(task, transcript)
+            self.progress({'phase': 'generating', 'calls': {'completed': 0, 'total': 1}})
+            markdown = yield from complete(task, transcript, final=True)
         else:
             mode = 'hierarchical'
             extraction = ('Extract a compact evidence report preserving speaker labels, timestamps, facts, '
@@ -120,20 +134,30 @@ class NotesFlow:
                           'Do not write final notes yet. The final task is:\n' + task)
             blocks = pack_text(transcript, lambda text: fits(extraction, text))
             block_count = len(blocks)
+            planned[0] = block_count + 1
+            self.progress({'phase': 'analyzing_chunks', 'chunks': {'completed': 0, 'total': block_count},
+                           'calls': {'completed': 0, 'total': planned[0]}})
             reports = []
-            for block in blocks:
+            for index, block in enumerate(blocks, 1):
                 reports.append((yield from complete(extraction, block)))
+                self.progress({'chunks': {'completed': index, 'total': block_count}})
             final_task = task + '\nWrite one set of notes for the whole meeting; do not mention evidence blocks.'
             reduction = 'Consolidate these evidence reports concisely, preserving distinct facts and uncertainties.'
             while not fits(final_task, '\n\n'.join(reports)):
                 if rounds >= 8:
                     raise ValueError('Evidence still exceeds context after eight consolidation rounds')
                 groups = pack_text('\n\n'.join(reports), lambda text: fits(reduction, text))
+                planned[0] += len(groups)
+                self.progress({'phase': 'combining', 'round': rounds + 1,
+                               'groups': {'completed': 0, 'total': len(groups)},
+                               'calls': {'completed': self.calls, 'total': planned[0]}})
                 reports = []
-                for group in groups:
+                for index, group in enumerate(groups, 1):
                     reports.append((yield from complete(reduction, group)))
+                    self.progress({'groups': {'completed': index, 'total': len(groups)}})
                 rounds += 1
-            markdown = yield from complete(final_task, '\n\n'.join(reports))
+            self.progress({'phase': 'generating'})
+            markdown = yield from complete(final_task, '\n\n'.join(reports), final=True)
         # Expose truncation as metadata so the caller can localize the notice without mixing languages in notes.
         return {'markdown': markdown, 'language': language, 'mode': mode, 'contextSize': self.context,
                 'gpuLayers': self.gpu_layers, 'blocks': block_count, 'consolidationRounds': rounds,

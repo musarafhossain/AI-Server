@@ -1,5 +1,9 @@
-"""Launch from any working directory. Exactly one process owns this Mac's GPU queue."""
+"""Launch from any working directory on macOS, Windows or Linux. Exactly one process owns this host's job queue."""
 import argparse
+import sys
+
+if sys.version_info < (3, 11):
+    sys.exit('Python 3.11 or newer is required (found %d.%d)' % sys.version_info[:2])
 
 import uvicorn
 

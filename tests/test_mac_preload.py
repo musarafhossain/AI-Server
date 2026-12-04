@@ -8,14 +8,14 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from server.adapters import WhisperEngine
+from server.adapters.whisper import WhisperEngine
 from server.config import Settings
 from setup import prepare_worker
 
 
 class MacPreloadTests(unittest.TestCase):
     def setUp(self):
-        source = Path(__file__).resolve().parents[3] / 'src/whisperx_cli.py'
+        source = next(p / 'src/whisperx_cli.py' for p in Path(__file__).resolve().parents if (p / 'src/whisperx_cli.py').is_file())
         spec = importlib.util.spec_from_file_location('preload_test_cli', source)
         self.cli = importlib.util.module_from_spec(spec)
         with patch.dict(os.environ):
